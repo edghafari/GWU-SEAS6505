@@ -1,0 +1,3044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="bauhaus">
+  <title>How to Pick the Right ML Model — An Interactive Field Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Bauhaus) */
+      --background: #f5f0e8;
+      --surface-container-low: #f2ede5;
+      --surface-container: #eee9e0;
+      --surface-container-high: #e8e3da;
+
+      /* Ink */
+      --on-surface: #1a1a1a;
+      --on-surface-variant: #4a4a4a;
+
+      /* Lines */
+      --outline: #1a1a1a;
+      --outline-variant: #d0cbc3;
+
+      /* Accents */
+      --primary: #1a1a1a;
+      --on-primary: #ffffff;
+      --primary-container: #ffcc00;
+      --on-primary-container: #1a1a1a;
+      --secondary: #e63b2e;
+      --tertiary: #0055ff;
+      --error: #cc0000;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e63b2e;
+      --data-2: #0055ff;
+      --data-3: #1a1a1a;
+      --data-4: #9a7300;
+      --data-context: #b5afa5;
+
+      /* Fonts */
+      --font-headline: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Grotesk', sans-serif;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --border-thick: 3px solid var(--outline);
+      --border-medium: 2px solid var(--outline);
+      --offset-shadow: 5px 5px 0 var(--outline);
+      --offset-shadow-sm: 3px 3px 0 var(--outline);
+      --rule-heavy: 6px solid var(--outline);
+
+      /* Shared semantic tokens */
+      --positive: #156e3f;
+      --warning: #9a5b00;
+      --focus: #0055ff;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.75rem, 1.5rem + 4.5vw, 5.25rem);
+      --headline-size: clamp(1.875rem, 1.25rem + 2.2vw, 2.75rem);
+      --subhead-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    p {
+      margin: 0;
+      max-width: 65ch;
+    }
+
+    .title {
+      font-size: var(--display-size);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+    .title mark {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding-inline: var(--space-xs);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+
+    .subhead {
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .kicker {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .kicker-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--border-medium);
+    }
+    .kicker-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .label-text {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    /* Bauhaus Blocks & Dividers */
+    .block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+    }
+    .block-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .block-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .block-blue h2, .block-blue h3, .block-blue p, .block-blue .label-text {
+      color: var(--on-primary);
+    }
+
+    .divider {
+      border: 0;
+      border-top: var(--rule-heavy);
+      margin: var(--space-xl) 0 var(--space-md) 0;
+    }
+
+    /* Asymmetric Layouts */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+      padding-top: var(--space-md);
+    }
+    .hero-main {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .hero-deck {
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--on-surface);
+      max-width: 52ch;
+    }
+    .hero-source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      border-top: var(--border-medium);
+      padding-top: var(--space-sm);
+      max-width: 52ch;
+    }
+
+    /* Index Strip */
+    .index-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .index-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      box-shadow: var(--offset-shadow-sm);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .index-link:hover {
+      background: var(--primary-container);
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow);
+    }
+    .index-link:active {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    /* Part Banner */
+    .part-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      border-top: var(--rule-heavy);
+      border-bottom: var(--border-thick);
+      padding: var(--space-md) 0;
+      margin-top: var(--space-xl);
+    }
+    .part-banner h2 {
+      font-size: var(--subhead-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Model Section */
+    .model-section {
+      --section-accent: var(--tertiary);
+      border-top: var(--space-sm) solid var(--section-accent);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      scroll-margin-top: var(--space-lg);
+    }
+    .model-section.accent-blue { --section-accent: var(--tertiary); }
+    .model-section.accent-red { --section-accent: var(--secondary); }
+    .model-section.accent-yellow { --section-accent: var(--primary-container); }
+    .model-section.accent-black { --section-accent: var(--primary); }
+
+    .section-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      align-items: flex-start;
+    }
+
+    .model-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .model-grid.reverse {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    }
+
+    .prose-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .prose-col p strong {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .rule-callout {
+      border-left: 6px solid var(--outline);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .lab-card {
+      container-type: inline-size;
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .lab-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-sm);
+    }
+    .lab-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Controls & Buttons */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1 1 180px;
+    }
+    .field-group label {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--tertiary);
+      cursor: pointer;
+    }
+
+    select.bauhaus-select {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
+      border: 0;
+      border-bottom: var(--border-thick);
+      border-radius: 0;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow);
+    }
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-primary {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Stat Strip inside Labs */
+    .figure-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: var(--space-md);
+      border-top: var(--border-thick);
+      padding-top: var(--space-md);
+    }
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .stat-val {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.75rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .stat-val.is-error {
+      color: var(--error);
+    }
+    .stat-val.is-positive {
+      color: var(--positive);
+    }
+    .stat-val.is-blue {
+      color: var(--tertiary);
+    }
+
+    /* SVG Canvas Frame */
+    .viz-frame {
+      border: var(--border-medium);
+      background: var(--background);
+      padding: var(--space-xs);
+      width: 100%;
+    }
+    .viz-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+    .viz-caption {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Model 3: Boosting Split View */
+    .boost-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+    @container (max-width: 560px) {
+      .boost-split { grid-template-columns: 1fr; }
+    }
+
+    /* Model 6: Collaborative Filtering Matrix */
+    .matrix-scroll {
+      overflow-x: auto;
+      border: var(--border-medium);
+      background: var(--background);
+    }
+    table.bauhaus-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    table.bauhaus-table th {
+      background: var(--surface-container-high);
+      border-bottom: var(--border-thick);
+      padding: var(--space-sm);
+      text-align: left;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    table.bauhaus-table td {
+      border-bottom: 1px solid var(--outline-variant);
+      padding: var(--space-sm);
+      font-variant-numeric: tabular-nums;
+      vertical-align: middle;
+    }
+    table.bauhaus-table tr.row-you {
+      background: var(--surface-container);
+    }
+    table.bauhaus-table tr.row-match {
+      background: var(--primary-container);
+    }
+    .cell-btn {
+      min-width: 56px;
+      min-height: 44px;
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .cell-btn:hover {
+      background: var(--primary-container);
+      transform: translate(-1px, -1px);
+    }
+    .cell-btn.rated-high {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .cell-btn.rated-low {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .rec-banner {
+      border: var(--border-thick);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Model 8: Transformer Attention Tokens */
+    .token-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .token-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      box-shadow: var(--offset-shadow-sm);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .token-btn:hover {
+      background: var(--surface-container-high);
+      transform: translate(-1px, -1px);
+    }
+    .token-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .token-btn.is-strong {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Matcher Section */
+    .matcher-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .scenario-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .tag-badge {
+      display: inline-block;
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .tag-badge-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateX(-14px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: var(--rule-heavy);
+      padding: var(--space-xl) 0 var(--space-2xl) 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.95rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .hero-grid,
+      .model-grid,
+      .model-grid.reverse,
+      .matcher-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .lab-card, .block {
+        padding: var(--space-md);
+      }
+      .title {
+        font-size: clamp(2.25rem, 10vw, 3.25rem);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- HERO OPENING -->
+    <header class="hero-grid">
+      <div class="hero-main">
+        <span class="kicker">Visual Field Guide &bull; 9 Core Models</span>
+        <h1 class="title">How to Pick the Right <mark>ML Model</mark></h1>
+        <p class="hero-deck">
+          Machine learning fails when you force a complex model onto a simple problem—or ask a straight line to do a neural network's job. Explore nine foundational models hands-on, see exactly where each one breaks, and learn how to match the right tool to the task.
+        </p>
+        <nav class="index-nav" aria-label="Jump to model">
+          <a class="index-link" href="#model-1">01 Linear</a>
+          <a class="index-link" href="#model-2">02 Logistic</a>
+          <a class="index-link" href="#model-3">03 Boosting</a>
+          <a class="index-link" href="#model-4">04 K-Means</a>
+          <a class="index-link" href="#model-5">05 Isolation</a>
+          <a class="index-link" href="#model-6">06 Filtering</a>
+          <a class="index-link" href="#model-7">07 CNN</a>
+          <a class="index-link" href="#model-8">08 Transformer</a>
+          <a class="index-link" href="#model-9">09 Diffusion</a>
+          <a class="index-link" href="#model-matcher">Task Matcher</a>
+        </nav>
+        <p class="hero-source">
+          Grounded in the explainer "How to pick the right ML model? Explained Simply #shorts" by Deepak Jose.
+        </p>
+      </div>
+
+      <aside class="block block-yellow" aria-label="Core selection principle">
+        <span class="kicker">The Golden Rule</span>
+        <h2 class="subhead" style="margin-top: var(--space-md); margin-bottom: var(--space-sm);">
+          Match the model to the task—and start with the simplest one that works.
+        </h2>
+        <p style="font-size: 0.96rem; margin-bottom: var(--space-md);">
+          Every leap in model complexity exists because a simpler model hits a structural wall:
+        </p>
+        <div style="display: flex; flex-direction: column; gap: var(--space-sm); border-top: var(--border-medium); padding-top: var(--space-sm);">
+          <div class="label-text" style="color: var(--on-primary-container);">1. Tables &rarr; Numbers, Yes/No, Interactions</div>
+          <div class="label-text" style="color: var(--on-primary-container);">2. Unlabeled &rarr; Groups, Outliers, Sparse Grids</div>
+          <div class="label-text" style="color: var(--on-primary-container);">3. Raw Media &rarr; Pixels, Sequences, Generation</div>
+        </div>
+      </aside>
+    </header>
+
+    <!-- PART I -->
+    <div class="part-banner">
+      <h2>Part I &mdash; Predicting from Structured Tables</h2>
+      <span class="kicker kicker-blue">Models 01 &ndash; 03</span>
+    </div>
+
+    <!-- MODEL 01: LINEAR REGRESSION -->
+    <section id="model-1" class="model-section accent-blue reveal">
+      <div class="section-header">
+        <span class="kicker kicker-blue">01 &bull; Predict a Number</span>
+        <h2 class="section-title">Linear Regression draws the straight line closest to your data</h2>
+      </div>
+      <div class="model-grid">
+        <div class="prose-col">
+          <p>
+            When your goal is to predict a continuous number—like estimating a <strong>salary from years of experience</strong>—start as simply as possible with <strong>Linear Regression</strong>.
+          </p>
+          <p>
+            It takes all known examples plotted on a chart, finds the single straight line that sits closest to every point overall, and reads new answers straight off that line.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Use it when</span>
+            <strong>Output is an unbounded number and the trend follows a steady slope.</strong>
+          </div>
+        </div>
+
+        <div class="lab-card" aria-label="Linear regression interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Experience vs. Salary</span>
+            <div class="controls-row">
+              <button type="button" class="btn" onclick="toggleOutlierM1()">Toggle Senior Outlier</button>
+              <button type="button" class="btn" onclick="resetM1()">Reset</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label for="slider-m1-years">Predict Salary at Years of Experience: <span id="lbl-m1-years">6.0 yrs</span></label>
+              <input type="range" id="slider-m1-years" min="0" max="15" step="0.5" value="6" oninput="updateM1FromSlider(this.value)">
+            </div>
+          </div>
+
+          <div class="viz-frame">
+            <svg id="svg-m1" class="viz-svg" viewBox="0 0 560 300" role="img" aria-label="Scatter plot with fitted linear regression line" onclick="handleM1PlotClick(event)"></svg>
+          </div>
+          <span class="viz-caption">Click anywhere inside the plot area to add a custom data point and watch the line refit.</span>
+
+          <div class="figure-row">
+            <div class="stat-box">
+              <span class="label-text">Predicted Salary</span>
+              <span id="stat-m1-pred" class="stat-val is-blue">$81k</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Line Equation</span>
+              <span id="stat-m1-eq" class="stat-val" style="font-size: 1.25rem;">7.3x + 37</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Points Fitted</span>
+              <span id="stat-m1-count" class="stat-val">8</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL 02: LOGISTIC REGRESSION -->
+    <section id="model-2" class="model-section accent-red reveal">
+      <div class="section-header">
+        <span class="kicker">02 &bull; Predict Yes or No</span>
+        <h2 class="section-title">Logistic Regression bends the straight line into an S-curve</h2>
+      </div>
+      <div class="model-grid reverse">
+        <div class="lab-card" aria-label="Logistic regression interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Straight Line vs. S-Curve</span>
+            <button type="button" id="btn-m2-linear" class="btn btn-active" onclick="toggleM2Linear()">Straight Line Overlay: ON</button>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label for="slider-m2-risk">Customer Risk Score (0 = Happy, 10 = Inactive): <span id="lbl-m2-risk">6.2</span></label>
+              <input type="range" id="slider-m2-risk" min="0" max="10" step="0.2" value="6.2" oninput="updateM2(this.value)">
+            </div>
+          </div>
+
+          <div class="viz-frame">
+            <svg id="svg-m2" class="viz-svg" viewBox="0 0 560 290" role="img" aria-label="Comparison of straight linear line shooting past 0 and 1 versus sigmoid S-curve"></svg>
+          </div>
+
+          <div class="figure-row">
+            <div class="stat-box">
+              <span class="label-text">S-Curve Probability</span>
+              <span id="stat-m2-prob" class="stat-val is-blue">80%</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Decision (&ge; 50%)</span>
+              <span id="stat-m2-decision" class="stat-val">Leave</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Straight Line Guess</span>
+              <span id="stat-m2-lin" class="stat-val">69%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <p>
+            Suppose you want a <strong>yes or no</strong> answer: <em>will a customer leave?</em> A straight line breaks immediately because it keeps climbing past "yes" (above 100%) and plunging past "no" (below 0%).
+          </p>
+          <p>
+            <strong>Logistic Regression</strong> bends that line into an <strong>S-curve</strong> pinned cleanly between 0 and 1. Drag the slider toward 0 or 10 in the chart to watch the straight line produce impossible numbers while the S-curve gives a true probability.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Where it hits a wall</span>
+            <strong>One S-curve weighs each column on its own—so it misses feature combinations.</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL 03: GRADIENT BOOSTING -->
+    <section id="model-3" class="model-section accent-yellow reveal">
+      <div class="section-header">
+        <span class="kicker kicker-yellow">03 &bull; Many Columns &amp; Combinations</span>
+        <h2 class="section-title">Gradient Boosting stacks small trees, each fixing the last one's mistakes</h2>
+      </div>
+      <div class="model-grid">
+        <div class="prose-col">
+          <p>
+            When you need the sharpest prediction from a rich table of many columns, a single S-curve isn't enough. Because it weighs each column separately, it misses interactions like <strong>young AND in debt</strong>.
+          </p>
+          <p>
+            <strong>Gradient Boosting</strong> solves this by building a sequence of small yes-or-no decision trees. Tree 1 makes a rough split; Tree 2 focuses on the rows Tree 1 got wrong; Tree 3 cleans up what remains.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Step through the stages</span>
+            <strong>Watch how 3 tiny trees isolate the "Young &amp; High Debt" corner that one S-curve misses.</strong>
+          </div>
+        </div>
+
+        <div class="lab-card" aria-label="Gradient boosting interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Sequential Error Fixing</span>
+            <div class="controls-row">
+              <button type="button" class="btn" id="btn-m3-0" onclick="setM3Stage(0)">0: One S-Curve</button>
+              <button type="button" class="btn" id="btn-m3-1" onclick="setM3Stage(1)">+ Tree 1</button>
+              <button type="button" class="btn" id="btn-m3-2" onclick="setM3Stage(2)">+ Tree 2</button>
+              <button type="button" class="btn" id="btn-m3-3" onclick="setM3Stage(3)">+ Tree 3</button>
+            </div>
+          </div>
+
+          <div class="boost-split">
+            <div class="viz-frame">
+              <svg id="svg-m3-map" class="viz-svg" viewBox="0 0 340 280" role="img" aria-label="2D Age vs Debt plot showing decision regions and misclassified profiles"></svg>
+            </div>
+            <div class="viz-frame" style="background: var(--surface-container);">
+              <svg id="svg-m3-tree" class="viz-svg" viewBox="0 0 240 280" role="img" aria-label="Decision tree rule added at current boosting stage"></svg>
+            </div>
+          </div>
+          <span id="caption-m3" class="viz-caption">Stage 0: A single diagonal S-curve weighs Age and Debt separately, missing the upper-left corner.</span>
+
+          <div class="figure-row">
+            <div class="stat-box">
+              <span class="label-text">Profiles Correct</span>
+              <span id="stat-m3-acc" class="stat-val is-blue">8 / 12</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Mistakes Remaining</span>
+              <span id="stat-m3-err" class="stat-val is-error">4</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Active Ensemble</span>
+              <span id="stat-m3-stage" class="stat-val" style="font-size: 1.25rem;">Single S-Curve</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART II -->
+    <div class="part-banner">
+      <h2>Part II &mdash; No Labels, Rare Outliers &amp; Blank Matrices</h2>
+      <span class="kicker">Models 04 &ndash; 06</span>
+    </div>
+
+    <!-- MODEL 04: K-MEANS CLUSTERING -->
+    <section id="model-4" class="model-section accent-black reveal">
+      <div class="section-header">
+        <span class="kicker">04 &bull; Find Hidden Groups</span>
+        <h2 class="section-title">K-Means drops centers, groups shoppers, and walks to the middle</h2>
+      </div>
+      <div class="model-grid reverse">
+        <div class="lab-card" aria-label="K-Means clustering interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Unlabeled Shopper Groups</span>
+            <div class="controls-row">
+              <button type="button" class="btn btn-primary" onclick="stepM4Assign()">1. Join Nearest</button>
+              <button type="button" class="btn btn-blue" onclick="stepM4Move()">2. Move Centers</button>
+              <button type="button" class="btn" onclick="autoM4()">Auto-Converge</button>
+              <button type="button" class="btn" onclick="resetM4()">Drop New Centers</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label for="select-m4-k">Number of Centers (K)</label>
+              <select id="select-m4-k" class="bauhaus-select" onchange="changeM4K(this.value)">
+                <option value="2">K = 2 Groups</option>
+                <option value="3" selected>K = 3 Groups</option>
+                <option value="4">K = 4 Groups</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="viz-frame">
+            <svg id="svg-m4" class="viz-svg" viewBox="0 0 560 300" role="img" aria-label="K-Means clustering scatter plot with movable cluster centers"></svg>
+          </div>
+
+          <div class="figure-row">
+            <div class="stat-box">
+              <span class="label-text">Iteration</span>
+              <span id="stat-m4-iter" class="stat-val">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Next Action</span>
+              <span id="stat-m4-phase" class="stat-val" style="font-size: 1.15rem;">Join Nearest Center</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Status</span>
+              <span id="stat-m4-status" class="stat-val is-blue">Unassigned</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <p>
+            What if you want to discover <strong>groups of shoppers</strong>, but you have no labels telling you which group is "right"? Without labels, regression and trees have nothing to aim at.
+          </p>
+          <p>
+            <strong>K-Means</strong> handles unlabeled data with a simple loop: drop <em>K</em> centers onto the map, let every shopper join the closest center, then slide each center to the middle of its group—repeating until nothing moves.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Watch the loop</span>
+            <strong>Alternate "1. Join Nearest" and "2. Move Centers" to watch messy groups snap into place.</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL 05: ISOLATION FOREST -->
+    <section id="model-5" class="model-section accent-red reveal">
+      <div class="section-header">
+        <span class="kicker">05 &bull; Catch Fraud &amp; Outliers</span>
+        <h2 class="section-title">Isolation Forest isolates weird points in just a few random cuts</h2>
+      </div>
+      <div class="model-grid">
+        <div class="prose-col">
+          <p>
+            Fraud detection flips the usual problem: anomalies are rare and unpredictable. Instead of trying to describe what "normal" looks like, an <strong>Isolation Forest</strong> slices the data with random vertical and horizontal cuts.
+          </p>
+          <p>
+            A <strong>normal payment</strong> sits deep inside a crowd, so it takes many cuts to wall it off by itself. A <strong>strange payment</strong> stands far from the pack—so it gets isolated after only a handful of cuts.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Rule of thumb</span>
+            <strong>Short path = high anomaly score. Fewer cuts needed means higher fraud suspicion.</strong>
+          </div>
+        </div>
+
+        <div class="lab-card" aria-label="Isolation forest interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Random-Cut Slicer</span>
+            <div class="controls-row">
+              <button type="button" class="btn btn-primary" onclick="addCutM5()">Slice 1 Random Cut</button>
+              <button type="button" class="btn" onclick="runMultipleCutsM5()">Run 5 Cuts</button>
+              <button type="button" class="btn" onclick="resetM5()">Reset</button>
+            </div>
+          </div>
+
+          <div class="viz-frame">
+            <svg id="svg-m5" class="viz-svg" viewBox="0 0 560 300" role="img" aria-label="Payment scatter plot partitioned by random axis-aligned cuts"></svg>
+          </div>
+          <span class="viz-caption">Square = Tracked Normal Payment inside crowd. Diamond = Tracked Strange Payment outside crowd.</span>
+
+          <div class="figure-row">
+            <div class="stat-box">
+              <span class="label-text">Total Random Cuts</span>
+              <span id="stat-m5-cuts" class="stat-val">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Strange Payment</span>
+              <span id="stat-m5-anom" class="stat-val is-error">Not Isolated</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Normal Payment</span>
+              <span id="stat-m5-norm" class="stat-val is-blue">Still Crowded</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL 06: COLLABORATIVE FILTERING -->
+    <section id="model-6" class="model-section accent-blue reveal">
+      <div class="section-header">
+        <span class="kicker kicker-blue">06 &bull; Recommend Items from Sparse Ratings</span>
+        <h2 class="section-title">Collaborative Filtering thrives when the table is mostly blank</h2>
+      </div>
+      <div class="model-grid reverse">
+        <div class="lab-card" aria-label="Collaborative filtering interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Mostly-Blank Movie Matrix</span>
+            <button type="button" class="btn" onclick="resetM6()">Reset Your Ratings</button>
+          </div>
+
+          <p class="viz-caption" style="color: var(--on-surface);">
+            Click any cell in <strong>Your Row</strong> to cycle: Unseen (&mdash;) &rarr; Loved (5/5) &rarr; Okay (3/5) &rarr; Disliked (1/5).
+          </p>
+
+          <div class="matrix-scroll">
+            <table class="bauhaus-table" id="table-m6">
+              <thead>
+                <tr>
+                  <th>Viewer</th>
+                  <th>Solaris Drift</th>
+                  <th>Velvet Heist</th>
+                  <th>Paper Lanterns</th>
+                  <th>Iron Orbit</th>
+                  <th>Quiet Harbor</th>
+                  <th>Taste Match</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m6"></tbody>
+            </table>
+          </div>
+
+          <div class="rec-banner" id="rec-m6-box">
+            <span class="label-text" style="color: var(--on-primary-container);">Top Recommendation For You</span>
+            <strong id="rec-m6-title" style="font-family: var(--font-headline); font-size: 1.35rem;">Iron Orbit</strong>
+            <span id="rec-m6-why" style="font-size: 0.95rem;">Maya rated Solaris Drift &amp; Velvet Heist like you did, and loved Iron Orbit (5/5), which you haven't seen.</span>
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <p>
+            Every model so far breaks if you try to recommend a movie. Regression, trees, and clustering all expect a complete table—yet a movie-rating matrix is <strong>mostly blank</strong> because nobody has rated every film.
+          </p>
+          <p>
+            <strong>Collaborative Filtering</strong> skips the blank cells and looks only at overlaps: it finds people who rated movies the way you did, then recommends what <em>they</em> loved that <em>you</em> haven't seen yet.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Try changing your ratings</span>
+            <strong>Click cells in your row to see how your closest "taste twin" and top movie pick shift immediately.</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART III -->
+    <div class="part-banner">
+      <h2>Part III &mdash; Pixels, Language &amp; Generating New Worlds</h2>
+      <span class="kicker kicker-yellow">Models 07 &ndash; 09</span>
+    </div>
+
+    <!-- MODEL 07: CNN -->
+    <section id="model-7" class="model-section accent-yellow reveal">
+      <div class="section-header">
+        <span class="kicker kicker-yellow">07 &bull; Understand a Photo</span>
+        <h2 class="section-title">A CNN slides a small filter over pixels to find edges, shapes, then the cat</h2>
+      </div>
+      <div class="model-grid">
+        <div class="prose-col">
+          <p>
+            A photograph isn't a neat spreadsheet—it's a grid of raw pixels, and the cat could be standing anywhere in the frame.
+          </p>
+          <p>
+            A <strong>Convolutional Neural Network (CNN)</strong> slides a small filter window across every patch of pixels. Early layers detect simple <strong>edges</strong>; middle layers assemble <strong>shapes</strong> (ears, eyes); deeper layers recognize the <strong>cat</strong>—fast enough for cameras to spot objects in real time.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Translation invariance</span>
+            <strong>Move the cat Left, Center, or Right—the sliding filter still spots it wherever it sits.</strong>
+          </div>
+        </div>
+
+        <div class="lab-card" aria-label="CNN sliding filter interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: 3&times;3 Sliding Filter</span>
+            <div class="controls-row">
+              <button type="button" class="btn" id="btn-m7-pos-left" onclick="setM7CatPos('left')">Cat: Left</button>
+              <button type="button" class="btn btn-active" id="btn-m7-pos-center" onclick="setM7CatPos('center')">Cat: Center</button>
+              <button type="button" class="btn" id="btn-m7-pos-right" onclick="setM7CatPos('right')">Cat: Right</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button type="button" class="btn btn-active" id="btn-m7-layer-0" onclick="setM7Layer(0)">1. Pixels</button>
+            <button type="button" class="btn" id="btn-m7-layer-1" onclick="setM7Layer(1)">2. Edges</button>
+            <button type="button" class="btn" id="btn-m7-layer-2" onclick="setM7Layer(2)">3. Shapes</button>
+            <button type="button" class="btn" id="btn-m7-layer-3" onclick="setM7Layer(3)">4. Cat Box</button>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label for="slider-m7-scan">Slide 3&times;3 Filter Position: <span id="lbl-m7-scan">Patch (2, 1)</span></label>
+              <input type="range" id="slider-m7-scan" min="0" max="48" step="1" value="9" oninput="setM7Scan(this.value)">
+            </div>
+          </div>
+
+          <div class="boost-split">
+            <div class="viz-frame">
+              <svg id="svg-m7-grid" class="viz-svg" viewBox="0 0 280 280" role="img" aria-label="9 by 9 pixel grid with sliding 3 by 3 CNN filter"></svg>
+            </div>
+            <div class="viz-frame" style="background: var(--surface-container); padding: var(--space-sm); display: flex; flex-direction: column; justify-content: space-between;">
+              <span class="label-text">3&times;3 Filter Window</span>
+              <svg id="svg-m7-patch" class="viz-svg" viewBox="0 0 150 150" role="img" aria-label="Zoomed 3 by 3 patch inside sliding filter"></svg>
+              <div style="border-top: var(--border-medium); padding-top: var(--space-xs);">
+                <span class="label-text">Patch Reading</span>
+                <div id="stat-m7-patch" style="font-family: var(--font-headline); font-weight: 700; font-size: 1.05rem;">Ear Edge Detected</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL 08: TRANSFORMER -->
+    <section id="model-8" class="model-section accent-black reveal">
+      <div class="section-header">
+        <span class="kicker">08 &bull; Understand Text &amp; Context</span>
+        <h2 class="section-title">A Transformer lets every word look at every other word</h2>
+      </div>
+      <div class="model-grid reverse">
+        <div class="lab-card" aria-label="Transformer self-attention interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Self-Attention Web</span>
+            <div class="controls-row">
+              <button type="button" class="btn btn-active" id="btn-m8-s0" onclick="setM8Sentence(0)">Sentence A: River</button>
+              <button type="button" class="btn" id="btn-m8-s1" onclick="setM8Sentence(1)">Sentence B: Money</button>
+            </div>
+          </div>
+
+          <p class="viz-caption" style="color: var(--on-surface);">
+            Click any word below to see which surrounding words it attends to for meaning.
+          </p>
+
+          <div class="viz-frame">
+            <svg id="svg-m8" class="viz-svg" viewBox="0 0 560 150" role="img" aria-label="Attention arcs connecting the selected word to context words"></svg>
+          </div>
+
+          <div class="token-row" id="tokens-m8" role="group" aria-label="Sentence words"></div>
+
+          <div class="figure-row">
+            <div class="stat-box">
+              <span class="label-text">Selected Word</span>
+              <span id="stat-m8-word" class="stat-val is-blue">"bank"</span>
+            </div>
+            <div class="stat-box" style="grid-column: 1 / -1;">
+              <span class="label-text">Top Context Clues &amp; Meaning</span>
+              <span id="stat-m8-meaning" style="font-family: var(--font-headline); font-weight: 700; font-size: 1.15rem;">river (46%), muddy (24%), fisherman (15%) &rarr; Earthy riverbank, not money</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="prose-col">
+          <p>
+            In language, a word's meaning can hang on another word far across the sentence. Reading left-to-right one step at a time loses track of those long-range clues.
+          </p>
+          <p>
+            In a <strong>Transformer</strong>—the architecture inside ChatGPT—<strong>every word looks at every other word</strong> at once. When <em>"bank"</em> connects strongly to <em>"river"</em>, the model knows it isn't about money; switch the neighbors to <em>"teller"</em> and <em>"loan"</em>, and the meaning flips.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Test the shift</span>
+            <strong>Toggle between Sentence A and Sentence B with "bank" selected to watch attention rewire.</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL 09: DIFFUSION MODEL -->
+    <section id="model-9" class="model-section accent-red reveal">
+      <div class="section-header">
+        <span class="kicker">09 &bull; Create a New Image</span>
+        <h2 class="section-title">A Diffusion Model carves a picture out of pure noise, step by step</h2>
+      </div>
+      <div class="model-grid">
+        <div class="prose-col">
+          <p>
+            Reading a photo (CNN) and creating a brand-new image are completely different tasks. To generate an image from scratch, use a <strong>Diffusion Model</strong>.
+          </p>
+          <p>
+            It begins with <strong>pure random static</strong> and removes a small fraction of noise at a time—guided by your text prompt—until a coherent picture emerges from the chaos.
+          </p>
+          <div class="rule-callout">
+            <span class="label-text">Prompt-guided denoising</span>
+            <strong>Pick a prompt and drag from Step 0 (pure noise) to Step 10 (finished image).</strong>
+          </div>
+        </div>
+
+        <div class="lab-card" aria-label="Diffusion denoising interactive lab">
+          <div class="lab-header">
+            <span class="lab-title">Interactive Lab: Noise-to-Image Stepper</span>
+            <div class="controls-row">
+              <button type="button" class="btn btn-primary" onclick="animateM9()">Run Denoising</button>
+              <button type="button" class="btn" onclick="setM9Step(0)">Reset to Noise</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label for="select-m9-prompt">Text Prompt Guidance</label>
+              <select id="select-m9-prompt" class="bauhaus-select" onchange="setM9Prompt(this.value)">
+                <option value="house" selected>"Bauhaus house with red roof"</option>
+                <option value="cat">"Geometric yellow cat"</option>
+                <option value="sun">"Rising sun over blue mountain"</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="slider-m9-step">Denoising Step: <span id="lbl-m9-step">Step 0 (100% Noise)</span></label>
+              <input type="range" id="slider-m9-step" min="0" max="10" step="1" value="0" oninput="setM9Step(this.value)">
+            </div>
+          </div>
+
+          <div class="viz-frame" style="max-width: 340px;">
+            <svg id="svg-m9" class="viz-svg" viewBox="0 0 240 240" role="img" aria-label="12 by 12 diffusion denoising grid"></svg>
+          </div>
+
+          <div class="figure-row">
+            <div class="stat-box">
+              <span class="label-text">Step</span>
+              <span id="stat-m9-step" class="stat-val">0 / 10</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Noise Remaining</span>
+              <span id="stat-m9-noise" class="stat-val is-error">100%</span>
+            </div>
+            <div class="stat-box">
+              <span class="label-text">Image Clarity</span>
+              <span id="stat-m9-clarity" class="stat-val is-blue">Pure Static</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CULMINATING MODEL MATCHER & REFERENCE MATRIX -->
+    <div class="part-banner" id="model-matcher">
+      <h2>Put It Together &mdash; Match the Model to Your Task</h2>
+      <span class="kicker kicker-blue">Decision Tool</span>
+    </div>
+
+    <section class="matcher-grid reveal" aria-label="Interactive model picker and summary matrix">
+      <div class="block">
+        <span class="kicker kicker-yellow">Interactive Task Matcher</span>
+        <h3 class="subhead" style="margin-top: var(--space-sm); margin-bottom: var(--space-md);">
+          What are you trying to do?
+        </h3>
+
+        <div class="controls-row" style="margin-bottom: var(--space-md);">
+          <div class="field-group">
+            <label for="select-match-task">Select a Task or Real-World Scenario</label>
+            <select id="select-match-task" class="bauhaus-select" onchange="updateMatcher(this.value)">
+              <option value="0">Predict a number (e.g. salary from years of experience)</option>
+              <option value="1">Predict yes or no (e.g. will a customer leave?)</option>
+              <option value="2">Best prediction from many columns with combinations (e.g. young &amp; in debt)</option>
+              <option value="3">Find natural groups with no labels (e.g. shopper segments)</option>
+              <option value="4">Catch rare anomalies or fraud</option>
+              <option value="5">Recommend items from a mostly blank ratings grid (e.g. movies)</option>
+              <option value="6">Understand or spot objects in a photo in real time</option>
+              <option value="7">Understand text where meaning depends on distant words</option>
+              <option value="8">Create a brand-new image from a text prompt</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="block block-blue" id="matcher-output" style="box-shadow: var(--offset-shadow-sm);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <span class="tag-badge tag-badge-yellow" id="match-badge">Simplest Fit</span>
+            <span class="label-text" id="match-input-type">Input: Tabular</span>
+          </div>
+          <h4 id="match-model-name" style="font-size: 1.75rem; color: var(--on-primary); margin-bottom: var(--space-xs);">Linear Regression</h4>
+          <p id="match-why" style="margin-bottom: var(--space-md); font-size: 0.98rem;">
+            Draws the straight line closest to your data points and reads new numeric predictions directly off that line.
+          </p>
+          <div style="border-top: 2px solid var(--on-primary); padding-top: var(--space-sm); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <span id="match-rule" class="label-text">Start here before trying trees or neural nets.</span>
+            <a id="match-jump" href="#model-1" class="btn btn-primary" style="text-decoration: none;">Inspect Lab 01</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="block" style="padding: var(--space-md);">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: var(--border-thick); padding-bottom: var(--space-sm); margin-bottom: var(--space-sm);">
+          <h3 class="subhead">All 9 Models at a Glance</h3>
+          <span class="label-text">Simplest &rarr; Generative</span>
+        </div>
+        <div class="matrix-scroll" style="border: 0;">
+          <table class="bauhaus-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Model</th>
+                <th>Task</th>
+                <th>Key Mechanism</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>01</strong></td>
+                <td><a href="#model-1" style="color: var(--tertiary); font-weight: 600;">Linear Regression</a></td>
+                <td>Predict a number</td>
+                <td>Closest straight line</td>
+              </tr>
+              <tr>
+                <td><strong>02</strong></td>
+                <td><a href="#model-2" style="color: var(--tertiary); font-weight: 600;">Logistic Regression</a></td>
+                <td>Predict yes / no</td>
+                <td>S-curve probability (0&ndash;1)</td>
+              </tr>
+              <tr>
+                <td><strong>03</strong></td>
+                <td><a href="#model-3" style="color: var(--tertiary); font-weight: 600;">Gradient Boosting</a></td>
+                <td>Many columns + interactions</td>
+                <td>Trees fixing prior errors</td>
+              </tr>
+              <tr>
+                <td><strong>04</strong></td>
+                <td><a href="#model-4" style="color: var(--tertiary); font-weight: 600;">K-Means</a></td>
+                <td>Unlabeled groups</td>
+                <td>Centers walk to group middle</td>
+              </tr>
+              <tr>
+                <td><strong>05</strong></td>
+                <td><a href="#model-5" style="color: var(--tertiary); font-weight: 600;">Isolation Forest</a></td>
+                <td>Catch fraud / outliers</td>
+                <td>Random cuts isolate faster</td>
+              </tr>
+              <tr>
+                <td><strong>06</strong></td>
+                <td><a href="#model-6" style="color: var(--tertiary); font-weight: 600;">Collaborative Filtering</a></td>
+                <td>Recommend items</td>
+                <td>Matches similar raters</td>
+              </tr>
+              <tr>
+                <td><strong>07</strong></td>
+                <td><a href="#model-7" style="color: var(--tertiary); font-weight: 600;">CNN</a></td>
+                <td>Understand photos</td>
+                <td>Sliding edge/shape filters</td>
+              </tr>
+              <tr>
+                <td><strong>08</strong></td>
+                <td><a href="#model-8" style="color: var(--tertiary); font-weight: 600;">Transformer</a></td>
+                <td>Understand text</td>
+                <td>Every word attends to every other</td>
+              </tr>
+              <tr>
+                <td><strong>09</strong></td>
+                <td><a href="#model-9" style="color: var(--tertiary); font-weight: 600;">Diffusion Model</a></td>
+                <td>Create new images</td>
+                <td>Iterative prompt-guided denoising</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="label-text" style="color: var(--on-surface);">Takeaway &amp; Source Attribution</div>
+      <p>
+        <strong>Match the model to the task—and start with the simplest one that works.</strong>
+        All concepts, examples, and decision rules are adapted from the YouTube explainer <em>"How to pick the right ML model? Explained Simply #shorts"</em> by Deepak Jose.
+      </p>
+    </footer>
+
+  </div>
+
+  <script>
+    const SVG_NS = `http://www.w3.org/2000/svg`;
+
+    function el(tag, attrs, text) {
+      const node = document.createElementNS(SVG_NS, tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          node.setAttribute(k, attrs[k]);
+        });
+      }
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function clearNode(node) {
+      if (!node) return;
+      while (node.firstChild) node.removeChild(node.firstChild);
+    }
+
+    /* ============================================================
+       MODEL 01: LINEAR REGRESSION
+       ============================================================ */
+    const m1BasePoints = [
+      { x: 1.0, y: 46 },
+      { x: 2.0, y: 53 },
+      { x: 3.5, y: 62 },
+      { x: 5.0, y: 74 },
+      { x: 6.5, y: 82 },
+      { x: 8.0, y: 95 },
+      { x: 10.0, y: 112 },
+      { x: 12.0, y: 125 }
+    ];
+    let m1Points = m1BasePoints.map(function (p) { return { x: p.x, y: p.y }; });
+    let m1HasOutlier = false;
+    let m1QueryX = 6.0;
+
+    function fitLinear(pts) {
+      const n = pts.length;
+      let sx = 0, sy = 0, sxy = 0, sxx = 0;
+      pts.forEach(function (p) {
+        sx += p.x;
+        sy += p.y;
+        sxy += p.x * p.y;
+        sxx += p.x * p.x;
+      });
+      const denom = n * sxx - sx * sx;
+      const m = denom === 0 ? 0 : (n * sxy - sx * sy) / denom;
+      const b = (sy - m * sx) / n;
+      return { m: m, b: b };
+    }
+
+    function renderM1() {
+      const svg = document.getElementById('svg-m1');
+      if (!svg) return;
+      clearNode(svg);
+
+      const W = 560, H = 300;
+      const pad = { l: 54, r: 24, t: 22, b: 42 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      function sx(x) { return pad.l + (x / 15) * plotW; }
+      function sy(y) { return pad.t + plotH - ((y - 20) / 180) * plotH; }
+
+      // Gridlines
+      [40, 80, 120, 160, 200].forEach(function (val) {
+        const yy = sy(val);
+        svg.appendChild(el('line', {
+          x1: pad.l, y1: yy, x2: W - pad.r, y2: yy,
+          stroke: 'var(--outline-variant)', 'stroke-width': '1'
+        }));
+        svg.appendChild(el('text', {
+          x: pad.l - 8, y: yy + 4, 'text-anchor': 'end',
+          fill: 'var(--on-surface-variant)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+        }, `$${val}k`));
+      });
+
+      [0, 3, 6, 9, 12, 15].forEach(function (yr) {
+        const xx = sx(yr);
+        svg.appendChild(el('line', {
+          x1: xx, y1: pad.t, x2: xx, y2: H - pad.b,
+          stroke: 'var(--outline-variant)', 'stroke-width': '1'
+        }));
+        svg.appendChild(el('text', {
+          x: xx, y: H - pad.b + 18, 'text-anchor': 'middle',
+          fill: 'var(--on-surface-variant)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+        }, `${yr}y`));
+      });
+
+      // Axes
+      svg.appendChild(el('line', { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, stroke: 'var(--outline)', 'stroke-width': '2' }));
+      svg.appendChild(el('line', { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: 'var(--outline)', 'stroke-width': '2' }));
+
+      const reg = fitLinear(m1Points);
+
+      // Residual lines
+      m1Points.forEach(function (p) {
+        const predY = reg.m * p.x + reg.b;
+        svg.appendChild(el('line', {
+          x1: sx(p.x), y1: sy(p.y), x2: sx(p.x), y2: sy(predY),
+          stroke: 'var(--data-context)', 'stroke-width': '1.5', 'stroke-dasharray': '3 3'
+        }));
+      });
+
+      // Fitted straight line
+      const y0 = Math.max(20, Math.min(200, reg.m * 0 + reg.b));
+      const y15 = Math.max(20, Math.min(200, reg.m * 15 + reg.b));
+      const xStart = (reg.b < 20 && reg.m > 0) ? (20 - reg.b) / reg.m : 0;
+      const xEnd = (reg.m * 15 + reg.b > 200 && reg.m > 0) ? (200 - reg.b) / reg.m : 15;
+
+      svg.appendChild(el('line', {
+        x1: sx(xStart), y1: sy(reg.m * xStart + reg.b),
+        x2: sx(xEnd), y2: sy(reg.m * xEnd + reg.b),
+        stroke: 'var(--data-2)', 'stroke-width': '3.5'
+      }));
+
+      // Points
+      m1Points.forEach(function (p) {
+        svg.appendChild(el('rect', {
+          x: sx(p.x) - 5, y: sy(p.y) - 5, width: 10, height: 10,
+          fill: p.outlier ? 'var(--data-1)' : 'var(--primary)',
+          stroke: 'var(--background)', 'stroke-width': '1.5'
+        }));
+      });
+
+      // Query marker
+      const predQ = reg.m * m1QueryX + reg.b;
+      const clampedY = Math.max(20, Math.min(200, predQ));
+      svg.appendChild(el('line', {
+        x1: sx(m1QueryX), y1: H - pad.b, x2: sx(m1QueryX), y2: sy(clampedY),
+        stroke: 'var(--outline)', 'stroke-width': '2', 'stroke-dasharray': '5 3'
+      }));
+      svg.appendChild(el('line', {
+        x1: pad.l, y1: sy(clampedY), x2: sx(m1QueryX), y2: sy(clampedY),
+        stroke: 'var(--outline)', 'stroke-width': '2', 'stroke-dasharray': '5 3'
+      }));
+      svg.appendChild(el('circle', {
+        cx: sx(m1QueryX), cy: sy(clampedY), r: 8,
+        fill: 'var(--primary-container)', stroke: 'var(--outline)', 'stroke-width': '2.5'
+      }));
+
+      // Update stats
+      const lbl = document.getElementById('lbl-m1-years');
+      const sPred = document.getElementById('stat-m1-pred');
+      const sEq = document.getElementById('stat-m1-eq');
+      const sCnt = document.getElementById('stat-m1-count');
+      if (lbl) lbl.textContent = `${m1QueryX.toFixed(1)} yrs`;
+      if (sPred) sPred.textContent = `$${Math.round(predQ)}k`;
+      if (sEq) sEq.textContent = `${reg.m.toFixed(1)}x + ${Math.round(reg.b)}`;
+      if (sCnt) sCnt.textContent = `${m1Points.length}`;
+    }
+
+    function updateM1FromSlider(val) {
+      m1QueryX = parseFloat(val);
+      renderM1();
+    }
+
+    function toggleOutlierM1() {
+      m1HasOutlier = !m1HasOutlier;
+      if (m1HasOutlier) {
+        m1Points.push({ x: 14.0, y: 192, outlier: true });
+      } else {
+        m1Points = m1Points.filter(function (p) { return !p.outlier; });
+      }
+      renderM1();
+    }
+
+    function resetM1() {
+      m1HasOutlier = false;
+      m1Points = m1BasePoints.map(function (p) { return { x: p.x, y: p.y }; });
+      m1QueryX = 6.0;
+      const sl = document.getElementById('slider-m1-years');
+      if (sl) sl.value = '6';
+      renderM1();
+    }
+
+    function handleM1PlotClick(evt) {
+      const svg = document.getElementById('svg-m1');
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const scaleX = 560 / rect.width;
+      const scaleY = 300 / rect.height;
+      const px = (evt.clientX - rect.left) * scaleX;
+      const py = (evt.clientY - rect.top) * scaleY;
+      const pad = { l: 54, r: 24, t: 22, b: 42 };
+      const plotW = 560 - pad.l - pad.r;
+      const plotH = 300 - pad.t - pad.b;
+      if (px < pad.l || px > 560 - pad.r || py < pad.t || py > 300 - pad.b) return;
+      const xVal = ((px - pad.l) / plotW) * 15;
+      const yVal = 20 + ((pad.t + plotH - py) / plotH) * 180;
+      m1Points.push({ x: Number(xVal.toFixed(1)), y: Math.round(yVal) });
+      renderM1();
+    }
+
+    /* ============================================================
+       MODEL 02: LOGISTIC REGRESSION
+       ============================================================ */
+    let m2Risk = 6.2;
+    let m2ShowLinear = true;
+    const m2Samples = [
+      { x: 0.7, y: 0 }, { x: 1.4, y: 0 }, { x: 2.3, y: 0 }, { x: 3.1, y: 0 }, { x: 3.9, y: 0 }, { x: 4.5, y: 0 },
+      { x: 5.5, y: 1 }, { x: 6.3, y: 1 }, { x: 7.2, y: 1 }, { x: 8.1, y: 1 }, { x: 8.9, y: 1 }, { x: 9.5, y: 1 }
+    ];
+
+    function sigmoidM2(x) {
+      return 1 / (1 + Math.exp(-(x - 5.0) * 1.15));
+    }
+
+    function linearM2(x) {
+      return 0.16 * x - 0.30;
+    }
+
+    function renderM2() {
+      const svg = document.getElementById('svg-m2');
+      if (!svg) return;
+      clearNode(svg);
+
+      const W = 560, H = 290;
+      const pad = { l: 64, r: 28, t: 38, b: 42 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      // Map y from [-0.35, 1.35] so linear overshoot is clearly visible!
+      function sx(x) { return pad.l + (x / 10) * plotW; }
+      function sy(y) { return pad.t + plotH - ((y - (-0.35)) / 1.7) * plotH; }
+
+      // Valid band [0, 1] shading
+      svg.appendChild(el('rect', {
+        x: pad.l, y: sy(1), width: plotW, height: sy(0) - sy(1),
+        fill: 'var(--surface-container-high)'
+      }));
+
+      // 0% and 100% boundary lines
+      svg.appendChild(el('line', { x1: pad.l, y1: sy(1), x2: W - pad.r, y2: sy(1), stroke: 'var(--outline)', 'stroke-width': '2' }));
+      svg.appendChild(el('line', { x1: pad.l, y1: sy(0.5), x2: W - pad.r, y2: sy(0.5), stroke: 'var(--outline-variant)', 'stroke-width': '1.5', 'stroke-dasharray': '4 4' }));
+      svg.appendChild(el('line', { x1: pad.l, y1: sy(0), x2: W - pad.r, y2: sy(0), stroke: 'var(--outline)', 'stroke-width': '2' }));
+
+      svg.appendChild(el('text', {
+        x: pad.l - 8, y: sy(1) + 4, 'text-anchor': 'end',
+        fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+      }, '100% YES'));
+      svg.appendChild(el('text', {
+        x: pad.l - 8, y: sy(0.5) + 4, 'text-anchor': 'end',
+        fill: 'var(--on-surface-variant)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+      }, '50%'));
+      svg.appendChild(el('text', {
+        x: pad.l - 8, y: sy(0) + 4, 'text-anchor': 'end',
+        fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+      }, '0% NO'));
+
+      // Labels for out-of-bounds zones
+      svg.appendChild(el('text', {
+        x: pad.l + 8, y: sy(1.2), fill: 'var(--error)',
+        'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': '700'
+      }, 'IMPOSSIBLE (> 100%)'));
+      svg.appendChild(el('text', {
+        x: pad.l + 8, y: sy(-0.22), fill: 'var(--error)',
+        'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': '700'
+      }, 'IMPOSSIBLE (< 0%)'));
+
+      // Straight line failure
+      if (m2ShowLinear) {
+        svg.appendChild(el('line', {
+          x1: sx(0), y1: sy(linearM2(0)), x2: sx(10), y2: sy(linearM2(10)),
+          stroke: 'var(--data-1)', 'stroke-width': '2.5', 'stroke-dasharray': '6 4'
+        }));
+      }
+
+      // S-curve
+      let pathD = '';
+      for (let i = 0; i <= 50; i++) {
+        const xVal = (i / 50) * 10;
+        const yVal = sigmoidM2(xVal);
+        pathD += (i === 0 ? 'M ' : ' L ') + `${sx(xVal).toFixed(1)} ${sy(yVal).toFixed(1)}`;
+      }
+      svg.appendChild(el('path', {
+        d: pathD, fill: 'none', stroke: 'var(--data-2)', 'stroke-width': '3.5'
+      }));
+
+      // Data points
+      m2Samples.forEach(function (pt) {
+        svg.appendChild(el('rect', {
+          x: sx(pt.x) - 4, y: sy(pt.y) - 4, width: 8, height: 8,
+          fill: pt.y === 1 ? 'var(--primary)' : 'var(--surface-container-low)',
+          stroke: 'var(--outline)', 'stroke-width': '2'
+        }));
+      });
+
+      // Active query line
+      const prob = sigmoidM2(m2Risk);
+      const lin = linearM2(m2Risk);
+      svg.appendChild(el('line', {
+        x1: sx(m2Risk), y1: pad.t, x2: sx(m2Risk), y2: H - pad.b,
+        stroke: 'var(--outline)', 'stroke-width': '1.5', 'stroke-dasharray': '3 3'
+      }));
+
+      if (m2ShowLinear) {
+        svg.appendChild(el('circle', {
+          cx: sx(m2Risk), cy: sy(lin), r: 6,
+          fill: 'var(--data-1)', stroke: 'var(--outline)', 'stroke-width': '2'
+        }));
+      }
+      svg.appendChild(el('circle', {
+        cx: sx(m2Risk), cy: sy(prob), r: 8,
+        fill: 'var(--primary-container)', stroke: 'var(--outline)', 'stroke-width': '2.5'
+      }));
+
+      const lbl = document.getElementById('lbl-m2-risk');
+      const sProb = document.getElementById('stat-m2-prob');
+      const sDec = document.getElementById('stat-m2-decision');
+      const sLin = document.getElementById('stat-m2-lin');
+      if (lbl) lbl.textContent = m2Risk.toFixed(1);
+      if (sProb) sProb.textContent = `${Math.round(prob * 100)}%`;
+      if (sDec) {
+        sDec.textContent = prob >= 0.5 ? 'Yes (Leave)' : 'No (Stay)';
+        sDec.className = prob >= 0.5 ? 'stat-val is-error' : 'stat-val is-positive';
+      }
+      if (sLin) {
+        const linPct = Math.round(lin * 100);
+        const invalid = linPct < 0 || linPct > 100;
+        sLin.textContent = invalid ? `${linPct}% (Invalid)` : `${linPct}%`;
+        sLin.className = invalid ? 'stat-val is-error' : 'stat-val';
+      }
+    }
+
+    function updateM2(val) {
+      m2Risk = parseFloat(val);
+      renderM2();
+    }
+
+    function toggleM2Linear() {
+      m2ShowLinear = !m2ShowLinear;
+      const btn = document.getElementById('btn-m2-linear');
+      if (btn) {
+        btn.textContent = m2ShowLinear ? 'Straight Line Overlay: ON' : 'Straight Line Overlay: OFF';
+        btn.classList.toggle('btn-active', m2ShowLinear);
+      }
+      renderM2();
+    }
+
+    /* ============================================================
+       MODEL 03: GRADIENT BOOSTING
+       ============================================================ */
+    let m3Stage = 0;
+    // x = Age (20..65), y = Debt % (10..90)
+    // True Risk = Yes if (Age < 34 && Debt >= 38) OR (Debt >= 78)
+    const m3Data = [
+      { age: 23, debt: 55, risk: true },
+      { age: 26, debt: 72, risk: true },
+      { age: 29, debt: 46, risk: true },
+      { age: 31, debt: 64, risk: true },
+      { age: 24, debt: 20, risk: false },
+      { age: 28, debt: 28, risk: false },
+      { age: 42, debt: 52, risk: false },
+      { age: 48, debt: 62, risk: false },
+      { age: 54, debt: 44, risk: false },
+      { age: 50, debt: 22, risk: false },
+      { age: 58, debt: 30, risk: false },
+      { age: 46, debt: 82, risk: true }
+    ];
+
+    function predictM3(pt, stage) {
+      if (stage === 0) {
+        // Single linear boundary: debt > age * 1.1 + 5
+        return pt.debt > pt.age * 1.1 + 5;
+      }
+      if (stage === 1) {
+        // Tree 1: Debt >= 38%
+        return pt.debt >= 38;
+      }
+      if (stage === 2) {
+        // Tree 1 + Tree 2: If Debt >= 38%, must also be Young (< 34)
+        return pt.debt >= 38 && pt.age < 34;
+      }
+      // Stage 3: + Tree 3 catches extreme debt >= 78% regardless of age
+      return (pt.debt >= 38 && pt.age < 34) || pt.debt >= 78;
+    }
+
+    function renderM3() {
+      const svgMap = document.getElementById('svg-m3-map');
+      const svgTree = document.getElementById('svg-m3-tree');
+      if (!svgMap || !svgTree) return;
+      clearNode(svgMap);
+      clearNode(svgTree);
+
+      // Update buttons
+      [0, 1, 2, 3].forEach(function (idx) {
+        const b = document.getElementById(`btn-m3-${idx}`);
+        if (b) b.classList.toggle('btn-active', idx === m3Stage);
+      });
+
+      const W = 340, H = 280;
+      const pad = { l: 46, r: 16, t: 22, b: 36 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      function sx(age) { return pad.l + ((age - 18) / 46) * plotW; }
+      function sy(debt) { return pad.t + plotH - ((debt - 10) / 80) * plotH; }
+
+      // Highlighted decision regions
+      if (m3Stage === 0) {
+        const p1x = sx(18), p1y = sy(18 * 1.1 + 5);
+        const p2x = sx(64), p2y = sy(64 * 1.1 + 5);
+        svgMap.appendChild(el('polygon', {
+          points: `${pad.l},${pad.t} ${W - pad.r},${pad.t} ${p2x},${p2y} ${p1x},${p1y}`,
+          fill: 'var(--primary-container)', opacity: '0.55'
+        }));
+        svgMap.appendChild(el('line', {
+          x1: p1x, y1: p1y, x2: p2x, y2: p2y,
+          stroke: 'var(--data-2)', 'stroke-width': '3'
+        }));
+      } else if (m3Stage === 1) {
+        svgMap.appendChild(el('rect', {
+          x: pad.l, y: pad.t, width: plotW, height: sy(38) - pad.t,
+          fill: 'var(--primary-container)', opacity: '0.55'
+        }));
+        svgMap.appendChild(el('line', {
+          x1: pad.l, y1: sy(38), x2: W - pad.r, y2: sy(38),
+          stroke: 'var(--outline)', 'stroke-width': '3'
+        }));
+      } else if (m3Stage === 2) {
+        svgMap.appendChild(el('rect', {
+          x: pad.l, y: pad.t, width: sx(34) - pad.l, height: sy(38) - pad.t,
+          fill: 'var(--primary-container)', opacity: '0.65'
+        }));
+        svgMap.appendChild(el('rect', {
+          x: pad.l, y: pad.t, width: sx(34) - pad.l, height: sy(38) - pad.t,
+          fill: 'none', stroke: 'var(--outline)', 'stroke-width': '2.5'
+        }));
+      } else {
+        svgMap.appendChild(el('rect', {
+          x: pad.l, y: pad.t, width: sx(34) - pad.l, height: sy(38) - pad.t,
+          fill: 'var(--primary-container)', opacity: '0.65'
+        }));
+        svgMap.appendChild(el('rect', {
+          x: sx(34), y: pad.t, width: W - pad.r - sx(34), height: sy(78) - pad.t,
+          fill: 'var(--primary-container)', opacity: '0.65'
+        }));
+        svgMap.appendChild(el('polyline', {
+          points: `${pad.l},${sy(38)} ${sx(34)},${sy(38)} ${sx(34)},${sy(78)} ${W - pad.r},${sy(78)}`,
+          fill: 'none', stroke: 'var(--outline)', 'stroke-width': '3'
+        }));
+      }
+
+      // Axes
+      svgMap.appendChild(el('line', { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, stroke: 'var(--outline)', 'stroke-width': '2' }));
+      svgMap.appendChild(el('line', { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: 'var(--outline)', 'stroke-width': '2' }));
+      svgMap.appendChild(el('text', { x: pad.l + plotW / 2, y: H - 8, 'text-anchor': 'middle', fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'AGE (YOUNG \u2192 OLDER)'));
+      svgMap.appendChild(el('text', { x: 14, y: pad.t + plotH / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${pad.t + plotH / 2})`, fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'DEBT RATIO %'));
+
+      // Corner annotation
+      svgMap.appendChild(el('text', {
+        x: pad.l + 6, y: pad.t + 14, fill: 'var(--on-surface)',
+        'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': '700'
+      }, 'YOUNG + IN DEBT'));
+
+      let errors = 0;
+      m3Data.forEach(function (pt) {
+        const pred = predictM3(pt, m3Stage);
+        const correct = pred === pt.risk;
+        if (!correct) errors++;
+
+        const cx = sx(pt.age);
+        const cy = sy(pt.debt);
+
+        if (!correct) {
+          svgMap.appendChild(el('circle', {
+            cx: cx, cy: cy, r: 11, fill: 'none',
+            stroke: 'var(--error)', 'stroke-width': '2.5'
+          }));
+        }
+
+        if (pt.risk) {
+          svgMap.appendChild(el('rect', {
+            x: cx - 5, y: cy - 5, width: 10, height: 10,
+            fill: 'var(--data-1)', stroke: 'var(--outline)', 'stroke-width': '1.5'
+          }));
+        } else {
+          svgMap.appendChild(el('circle', {
+            cx: cx, cy: cy, r: 5,
+            fill: 'var(--data-2)', stroke: 'var(--outline)', 'stroke-width': '1.5'
+          }));
+        }
+      });
+
+      // Draw active Tree diagram
+      function drawNode(x, y, w, h, label, bg, fg) {
+        svgTree.appendChild(el('rect', {
+          x: x - w / 2, y: y - h / 2, width: w, height: h,
+          fill: bg, stroke: 'var(--outline)', 'stroke-width': '2'
+        }));
+        svgTree.appendChild(el('text', {
+          x: x, y: y + 4, 'text-anchor': 'middle', fill: fg,
+          'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+        }, label));
+      }
+
+      if (m3Stage === 0) {
+        drawNode(120, 56, 190, 36, 'WEIGHT AGE + WEIGHT DEBT', 'var(--surface-container-low)', 'var(--on-surface)');
+        svgTree.appendChild(el('text', { x: 120, y: 128, 'text-anchor': 'middle', fill: 'var(--on-surface-variant)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'NO INTERACTION TERMS'));
+        svgTree.appendChild(el('text', { x: 120, y: 152, 'text-anchor': 'middle', fill: 'var(--error)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, '4 PROFILES MISCLASSIFIED'));
+      } else if (m3Stage === 1) {
+        drawNode(120, 48, 150, 34, 'TREE 1: DEBT \u2265 38%?', 'var(--primary-container)', 'var(--on-primary-container)');
+        svgTree.appendChild(el('line', { x1: 90, y1: 65, x2: 60, y2: 125, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        svgTree.appendChild(el('line', { x1: 150, y1: 65, x2: 180, y2: 125, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        drawNode(60, 142, 82, 32, 'NO \u2192 SAFE', 'var(--tertiary)', 'var(--on-primary)');
+        drawNode(180, 142, 82, 32, 'YES \u2192 RISK', 'var(--primary)', 'var(--on-primary)');
+        svgTree.appendChild(el('text', { x: 120, y: 215, 'text-anchor': 'middle', fill: 'var(--error)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'STILL MISSES OLDER + DEBT'));
+      } else if (m3Stage === 2) {
+        drawNode(120, 40, 168, 32, 'TREE 2 FIXES TREE 1 ERRORS', 'var(--primary)', 'var(--on-primary)');
+        svgTree.appendChild(el('line', { x1: 120, y1: 56, x2: 120, y2: 90, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        drawNode(120, 108, 160, 32, 'IF DEBT \u2265 38%: AGE < 34?', 'var(--primary-container)', 'var(--on-primary-container)');
+        svgTree.appendChild(el('line', { x1: 85, y1: 124, x2: 62, y2: 175, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        svgTree.appendChild(el('line', { x1: 155, y1: 124, x2: 178, y2: 175, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        drawNode(62, 192, 88, 32, 'YES \u2192 RISK', 'var(--primary)', 'var(--on-primary)');
+        drawNode(178, 192, 88, 32, 'NO \u2192 SAFE', 'var(--tertiary)', 'var(--on-primary)');
+        svgTree.appendChild(el('text', { x: 120, y: 248, 'text-anchor': 'middle', fill: 'var(--on-surface-variant)', 'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': '700' }, '1 EXTREME DEBT ERROR LEFT'));
+      } else {
+        drawNode(120, 40, 178, 32, 'TREE 3 FIXES LAST RESIDUAL', 'var(--primary)', 'var(--on-primary)');
+        svgTree.appendChild(el('line', { x1: 120, y1: 56, x2: 120, y2: 90, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        drawNode(120, 108, 148, 32, 'IS DEBT \u2265 78%?', 'var(--primary-container)', 'var(--on-primary-container)');
+        svgTree.appendChild(el('line', { x1: 85, y1: 124, x2: 62, y2: 175, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        svgTree.appendChild(el('line', { x1: 155, y1: 124, x2: 178, y2: 175, stroke: 'var(--outline)', 'stroke-width': '2' }));
+        drawNode(62, 192, 88, 32, 'YES \u2192 RISK', 'var(--primary)', 'var(--on-primary)');
+        drawNode(178, 192, 88, 32, 'KEEP TREE 2', 'var(--surface-container-low)', 'var(--on-surface)');
+        svgTree.appendChild(el('text', { x: 120, y: 248, 'text-anchor': 'middle', fill: 'var(--positive)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'ALL 12 PROFILES SOLVED'));
+      }
+
+      const cap = document.getElementById('caption-m3');
+      const sAcc = document.getElementById('stat-m3-acc');
+      const sErr = document.getElementById('stat-m3-err');
+      const sSt = document.getElementById('stat-m3-stage');
+      const captions = [
+        `Stage 0: One straight S-curve weighs columns separately and misses 4 cases.`,
+        `Tree 1: A single yes/no cut on Debt drops errors from 4 to 3, but flags older borrowers with moderate debt.`,
+        `Tree 2: Targets Tree 1's mistakes by adding an Age check—isolating "Young & In Debt" down to 1 error.`,
+        `Tree 3: Adds one small rule for extreme debt (>= 78%)—reaching 12 / 12.`
+      ];
+      const names = [`Single S-Curve`, `1 Tree`, `2 Trees`, `3 Trees`];
+      if (cap) cap.textContent = captions[m3Stage];
+      if (sAcc) sAcc.textContent = `${12 - errors} / 12`;
+      if (sErr) {
+        sErr.textContent = `${errors}`;
+        sErr.className = errors === 0 ? 'stat-val is-positive' : 'stat-val is-error';
+      }
+      if (sSt) sSt.textContent = names[m3Stage];
+    }
+
+    function setM3Stage(idx) {
+      m3Stage = idx;
+      renderM3();
+    }
+
+    /* ============================================================
+       MODEL 04: K-MEANS CLUSTERING
+       ============================================================ */
+    const m4Shoppers = [
+      { x: 16, y: 22 }, { x: 22, y: 18 }, { x: 26, y: 28 }, { x: 19, y: 31 }, { x: 30, y: 21 }, { x: 24, y: 24 },
+      { x: 52, y: 74 }, { x: 58, y: 80 }, { x: 48, y: 82 }, { x: 62, y: 70 }, { x: 54, y: 66 }, { x: 60, y: 76 },
+      { x: 80, y: 32 }, { x: 85, y: 24 }, { x: 76, y: 20 }, { x: 88, y: 36 }, { x: 82, y: 28 }, { x: 74, y: 34 }
+    ];
+    let m4K = 3;
+    let m4Centers = [];
+    let m4Assignments = [];
+    let m4Iter = 0;
+    let m4Phase = 'assign';
+    let m4Converged = false;
+    let m4Timer = null;
+
+    const m4Colors = ['var(--data-1)', 'var(--data-2)', 'var(--data-4)', 'var(--data-3)'];
+
+    function initM4Centers(k) {
+      const presets = [
+        { x: 45, y: 45 },
+        { x: 55, y: 35 },
+        { x: 35, y: 65 },
+        { x: 70, y: 60 }
+      ];
+      m4Centers = [];
+      for (let i = 0; i < k; i++) {
+        m4Centers.push({
+          x: presets[i].x + (Math.random() * 14 - 7),
+          y: presets[i].y + (Math.random() * 14 - 7)
+        });
+      }
+      m4Assignments = m4Shoppers.map(function () { return -1; });
+      m4Iter = 0;
+      m4Phase = 'assign';
+      m4Converged = false;
+    }
+
+    function renderM4() {
+      const svg = document.getElementById('svg-m4');
+      if (!svg) return;
+      clearNode(svg);
+
+      const W = 560, H = 300;
+      const pad = { l: 48, r: 24, t: 22, b: 36 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      function sx(x) { return pad.l + (x / 100) * plotW; }
+      function sy(y) { return pad.t + plotH - (y / 100) * plotH; }
+
+      // Grid
+      [25, 50, 75].forEach(function (v) {
+        svg.appendChild(el('line', { x1: pad.l, y1: sy(v), x2: W - pad.r, y2: sy(v), stroke: 'var(--outline-variant)', 'stroke-width': '1' }));
+        svg.appendChild(el('line', { x1: sx(v), y1: pad.t, x2: sx(v), y2: H - pad.b, stroke: 'var(--outline-variant)', 'stroke-width': '1' }));
+      });
+      svg.appendChild(el('line', { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, stroke: 'var(--outline)', 'stroke-width': '2' }));
+      svg.appendChild(el('line', { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: 'var(--outline)', 'stroke-width': '2' }));
+      svg.appendChild(el('text', { x: pad.l + plotW / 2, y: H - 10, 'text-anchor': 'middle', fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'VISIT FREQUENCY'));
+      svg.appendChild(el('text', { x: 16, y: pad.t + plotH / 2, 'text-anchor': 'middle', transform: `rotate(-90 16 ${pad.t + plotH / 2})`, fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'BASKET SIZE'));
+
+      // Connection lines
+      m4Shoppers.forEach(function (p, idx) {
+        const cIdx = m4Assignments[idx];
+        if (cIdx >= 0 && m4Centers[cIdx]) {
+          svg.appendChild(el('line', {
+            x1: sx(p.x), y1: sy(p.y),
+            x2: sx(m4Centers[cIdx].x), y2: sy(m4Centers[cIdx].y),
+            stroke: m4Colors[cIdx], 'stroke-width': '1.5', opacity: '0.55'
+          }));
+        }
+      });
+
+      // Shopper points
+      m4Shoppers.forEach(function (p, idx) {
+        const cIdx = m4Assignments[idx];
+        const fill = cIdx >= 0 ? m4Colors[cIdx] : 'var(--surface-container-high)';
+        svg.appendChild(el('circle', {
+          cx: sx(p.x), cy: sy(p.y), r: 6.5,
+          fill: fill, stroke: 'var(--outline)', 'stroke-width': '2'
+        }));
+      });
+
+      // Centers
+      m4Centers.forEach(function (c, idx) {
+        const cx = sx(c.x), cy = sy(c.y);
+        svg.appendChild(el('rect', {
+          x: cx - 10, y: cy - 10, width: 20, height: 20,
+          fill: m4Colors[idx], stroke: 'var(--outline)', 'stroke-width': '3'
+        }));
+        svg.appendChild(el('text', {
+          x: cx, y: cy + 4, 'text-anchor': 'middle',
+          fill: 'var(--on-primary)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+        }, `${idx + 1}`));
+      });
+
+      const sIter = document.getElementById('stat-m4-iter');
+      const sPhase = document.getElementById('stat-m4-phase');
+      const sStat = document.getElementById('stat-m4-status');
+      if (sIter) sIter.textContent = `${m4Iter}`;
+      if (sPhase) sPhase.textContent = m4Converged ? 'Done' : (m4Phase === 'assign' ? 'Join Nearest Center' : 'Move Center to Middle');
+      if (sStat) {
+        sStat.textContent = m4Converged ? 'Converged!' : (m4Assignments[0] === -1 ? 'Unassigned' : 'Grouping…');
+        sStat.className = m4Converged ? 'stat-val is-positive' : 'stat-val is-blue';
+      }
+    }
+
+    function stepM4Assign() {
+      let changed = false;
+      m4Shoppers.forEach(function (p, idx) {
+        let best = 0;
+        let bestD = Infinity;
+        m4Centers.forEach(function (c, cIdx) {
+          const d = (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y);
+          if (d < bestD) { bestD = d; best = cIdx; }
+        });
+        if (m4Assignments[idx] !== best) changed = true;
+        m4Assignments[idx] = best;
+      });
+      m4Phase = 'move';
+      if (!changed && m4Iter > 0) m4Converged = true;
+      renderM4();
+      return changed;
+    }
+
+    function stepM4Move() {
+      if (m4Assignments[0] === -1) stepM4Assign();
+      let moved = false;
+      m4Centers.forEach(function (c, cIdx) {
+        let sumX = 0, sumY = 0, cnt = 0;
+        m4Shoppers.forEach(function (p, pIdx) {
+          if (m4Assignments[pIdx] === cIdx) {
+            sumX += p.x; sumY += p.y; cnt++;
+          }
+        });
+        if (cnt > 0) {
+          const nx = sumX / cnt;
+          const ny = sumY / cnt;
+          if (Math.abs(nx - c.x) > 0.25 || Math.abs(ny - c.y) > 0.25) moved = true;
+          c.x = nx;
+          c.y = ny;
+        }
+      });
+      m4Iter++;
+      m4Phase = 'assign';
+      if (!moved) m4Converged = true;
+      renderM4();
+      return moved;
+    }
+
+    function autoM4() {
+      if (m4Timer) clearInterval(m4Timer);
+      m4Timer = setInterval(function () {
+        if (m4Converged) {
+          clearInterval(m4Timer);
+          m4Timer = null;
+          return;
+        }
+        if (m4Phase === 'assign') {
+          stepM4Assign();
+        } else {
+          const moved = stepM4Move();
+          if (!moved) {
+            clearInterval(m4Timer);
+            m4Timer = null;
+          }
+        }
+      }, 450);
+    }
+
+    function changeM4K(val) {
+      if (m4Timer) { clearInterval(m4Timer); m4Timer = null; }
+      m4K = parseInt(val, 10);
+      initM4Centers(m4K);
+      renderM4();
+    }
+
+    function resetM4() {
+      if (m4Timer) { clearInterval(m4Timer); m4Timer = null; }
+      initM4Centers(m4K);
+      renderM4();
+    }
+
+    /* ============================================================
+       MODEL 05: ISOLATION FOREST
+       ============================================================ */
+    const m5NormalPts = [
+      { x: 24, y: 42 }, { x: 29, y: 48 }, { x: 32, y: 38 }, { x: 35, y: 52 }, { x: 38, y: 45 },
+      { x: 41, y: 56 }, { x: 44, y: 41 }, { x: 47, y: 49 }, { x: 30, y: 54 }, { x: 36, y: 36 },
+      { x: 43, y: 35 }, { x: 50, y: 44 }, { x: 39, y: 50, tracked: 'normal' }, { x: 34, y: 44 }
+    ];
+    const m5AnomalyPts = [
+      { x: 85, y: 84, tracked: 'anomaly' },
+      { x: 78, y: 18 }
+    ];
+    const m5AllPts = m5NormalPts.concat(m5AnomalyPts);
+
+    let m5Regions = [];
+    let m5Cuts = [];
+    let m5AnomDepth = null;
+    let m5NormDepth = null;
+
+    function resetM5() {
+      m5Regions = [{ x0: 0, x1: 100, y0: 0, y1: 100, pts: m5AllPts.slice() }];
+      m5Cuts = [];
+      m5AnomDepth = null;
+      m5NormDepth = null;
+      renderM5();
+    }
+
+    function addCutM5() {
+      // Pick the largest multi-point region (preferring regions containing tracked points so demo stays crisp)
+      const candidates = m5Regions.filter(function (r) { return r.pts.length > 1; });
+      if (candidates.length === 0) return;
+
+      // Pick a region uniformly or weighted by point count
+      const reg = candidates[Math.floor(Math.random() * candidates.length)];
+      const xs = reg.pts.map(function (p) { return p.x; });
+      const ys = reg.pts.map(function (p) { return p.y; });
+      const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+      const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+
+      let axis = Math.random() < 0.5 ? 'x' : 'y';
+      if (maxX - minX < 2) axis = 'y';
+      if (maxY - minY < 2) axis = 'x';
+
+      const splitVal = axis === 'x'
+        ? minX + (maxX - minX) * (0.2 + Math.random() * 0.6)
+        : minY + (maxY - minY) * (0.2 + Math.random() * 0.6);
+
+      m5Cuts.push({
+        axis: axis,
+        val: splitVal,
+        x0: reg.x0, x1: reg.x1, y0: reg.y0, y1: reg.y1
+      });
+
+      const leftPts = reg.pts.filter(function (p) { return axis === 'x' ? p.x < splitVal : p.y < splitVal; });
+      const rightPts = reg.pts.filter(function (p) { return axis === 'x' ? p.x >= splitVal : p.y >= splitVal; });
+
+      const idx = m5Regions.indexOf(reg);
+      m5Regions.splice(idx, 1);
+
+      if (axis === 'x') {
+        m5Regions.push({ x0: reg.x0, x1: splitVal, y0: reg.y0, y1: reg.y1, pts: leftPts });
+        m5Regions.push({ x0: splitVal, x1: reg.x1, y0: reg.y0, y1: reg.y1, pts: rightPts });
+      } else {
+        m5Regions.push({ x0: reg.x0, x1: reg.x1, y0: reg.y0, y1: splitVal, pts: leftPts });
+        m5Regions.push({ x0: reg.x0, x1: reg.x1, y0: splitVal, y1: reg.y1, pts: rightPts });
+      }
+
+      // Check isolation status
+      m5Regions.forEach(function (r) {
+        if (r.pts.length === 1) {
+          if (r.pts[0].tracked === 'anomaly' && m5AnomDepth === null) m5AnomDepth = m5Cuts.length;
+          if (r.pts[0].tracked === 'normal' && m5NormDepth === null) m5NormDepth = m5Cuts.length;
+        }
+      });
+
+      renderM5();
+    }
+
+    function runMultipleCutsM5() {
+      for (let i = 0; i < 5; i++) addCutM5();
+    }
+
+    function renderM5() {
+      const svg = document.getElementById('svg-m5');
+      if (!svg) return;
+      clearNode(svg);
+
+      const W = 560, H = 300;
+      const pad = { l: 48, r: 22, t: 22, b: 36 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      function sx(x) { return pad.l + (x / 100) * plotW; }
+      function sy(y) { return pad.t + plotH - (y / 100) * plotH; }
+
+      // Highlight isolated anomaly box
+      m5Regions.forEach(function (r) {
+        if (r.pts.length === 1 && r.pts[0].tracked === 'anomaly') {
+          svg.appendChild(el('rect', {
+            x: sx(r.x0), y: sy(r.y1),
+            width: sx(r.x1) - sx(r.x0), height: sy(r.y0) - sy(r.y1),
+            fill: 'var(--primary-container)', opacity: '0.5'
+          }));
+        }
+      });
+
+      // Axes frame
+      svg.appendChild(el('rect', {
+        x: pad.l, y: pad.t, width: plotW, height: plotH,
+        fill: 'none', stroke: 'var(--outline)', 'stroke-width': '2'
+      }));
+      svg.appendChild(el('text', { x: pad.l + plotW / 2, y: H - 10, 'text-anchor': 'middle', fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'TRANSACTION AMOUNT'));
+      svg.appendChild(el('text', { x: 16, y: pad.t + plotH / 2, 'text-anchor': 'middle', transform: `rotate(-90 16 ${pad.t + plotH / 2})`, fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700' }, 'UNUSUAL HOUR'));
+
+      // Cuts
+      m5Cuts.forEach(function (c) {
+        if (c.axis === 'x') {
+          svg.appendChild(el('line', {
+            x1: sx(c.val), y1: sy(c.y0), x2: sx(c.val), y2: sy(c.y1),
+            stroke: 'var(--outline)', 'stroke-width': '2', 'stroke-dasharray': '4 3'
+          }));
+        } else {
+          svg.appendChild(el('line', {
+            x1: sx(c.x0), y1: sy(c.val), x2: sx(c.x1), y2: sy(c.val),
+            stroke: 'var(--outline)', 'stroke-width': '2', 'stroke-dasharray': '4 3'
+          }));
+        }
+      });
+
+      // Points
+      m5AllPts.forEach(function (p) {
+        const cx = sx(p.x), cy = sy(p.y);
+        if (p.tracked === 'anomaly') {
+          svg.appendChild(el('polygon', {
+            points: `${cx},${cy - 9} ${cx + 9},${cy} ${cx},${cy + 9} ${cx - 9},${cy}`,
+            fill: 'var(--data-1)', stroke: 'var(--outline)', 'stroke-width': '2'
+          }));
+        } else if (p.tracked === 'normal') {
+          svg.appendChild(el('rect', {
+            x: cx - 7, y: cy - 7, width: 14, height: 14,
+            fill: 'var(--data-2)', stroke: 'var(--outline)', 'stroke-width': '2'
+          }));
+        } else {
+          svg.appendChild(el('circle', {
+            cx: cx, cy: cy, r: 5,
+            fill: 'var(--surface-container-high)', stroke: 'var(--outline)', 'stroke-width': '1.5'
+          }));
+        }
+      });
+
+      const sCuts = document.getElementById('stat-m5-cuts');
+      const sAnom = document.getElementById('stat-m5-anom');
+      const sNorm = document.getElementById('stat-m5-norm');
+      if (sCuts) sCuts.textContent = `${m5Cuts.length}`;
+      if (sAnom) {
+        sAnom.textContent = m5AnomDepth !== null ? `Isolated @ ${m5AnomDepth}` : 'Not Isolated';
+        sAnom.className = m5AnomDepth !== null ? 'stat-val is-error' : 'stat-val';
+      }
+      if (sNorm) {
+        sNorm.textContent = m5NormDepth !== null ? `Isolated @ ${m5NormDepth}` : 'Still Crowded';
+      }
+    }
+
+    /* ============================================================
+       MODEL 06: COLLABORATIVE FILTERING
+       ============================================================ */
+    const m6Movies = [`Solaris Drift`, `Velvet Heist`, `Paper Lanterns`, `Iron Orbit`, `Quiet Harbor`];
+    const m6Viewers = [
+      { name: `Maya`, ratings: [5, 1, null, 5, null] },
+      { name: `Tariq`, ratings: [1, 5, 4, null, 2] },
+      { name: `Elena`, ratings: [4, null, 5, null, 5] },
+      { name: `Devon`, ratings: [null, 4, 2, 1, null] }
+    ];
+    let m6User = [5, 1, null, null, null];
+
+    function renderM6() {
+      const tbody = document.getElementById('tbody-m6');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      // Compute taste similarity with each viewer
+      const scores = m6Viewers.map(function (v) {
+        let overlap = 0;
+        let diffSum = 0;
+        for (let i = 0; i < 5; i++) {
+          if (m6User[i] !== null && v.ratings[i] !== null) {
+            overlap++;
+            diffSum += Math.abs(m6User[i] - v.ratings[i]);
+          }
+        }
+        if (overlap === 0) return { viewer: v, sim: 0, overlap: 0 };
+        const sim = Math.max(0, Math.round((1 - diffSum / (overlap * 4)) * 100));
+        return { viewer: v, sim: sim, overlap: overlap };
+      });
+
+      let bestMatch = null;
+      scores.forEach(function (s) {
+        if (s.overlap > 0 && (!bestMatch || s.sim > bestMatch.sim)) bestMatch = s;
+      });
+
+      // Render Your row
+      const trYou = document.createElement('tr');
+      trYou.className = 'row-you';
+      const tdName = document.createElement('td');
+      tdName.innerHTML = `<strong>You</strong>`;
+      trYou.appendChild(tdName);
+
+      for (let m = 0; m < 5; m++) {
+        const td = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const val = m6User[m];
+        btn.className = 'cell-btn' + (val === 5 ? ' rated-high' : val === 1 ? ' rated-low' : '');
+        btn.textContent = val === null ? '\u2014' : `${val}/5`;
+        btn.setAttribute('aria-label', `Rate ${m6Movies[m]} (currently ${val === null ? 'unseen' : val + ' out of 5'})`);
+        btn.setAttribute('onclick', `cycleM6Rating(${m})`);
+        td.appendChild(btn);
+        trYou.appendChild(td);
+      }
+      const tdYouSim = document.createElement('td');
+      tdYouSim.innerHTML = `<span class="label-text">Active</span>`;
+      trYou.appendChild(tdYouSim);
+      tbody.appendChild(trYou);
+
+      // Render Other viewers
+      scores.forEach(function (s) {
+        const tr = document.createElement('tr');
+        if (bestMatch && bestMatch.viewer.name === s.viewer.name && bestMatch.sim >= 50) {
+          tr.className = 'row-match';
+        }
+        const tdN = document.createElement('td');
+        tdN.textContent = s.viewer.name;
+        tr.appendChild(tdN);
+
+        s.viewer.ratings.forEach(function (r) {
+          const td = document.createElement('td');
+          td.textContent = r === null ? '\u2014' : `${r}/5`;
+          if (r === null) td.style.color = 'var(--on-surface-variant)';
+          tr.appendChild(td);
+        });
+
+        const tdS = document.createElement('td');
+        tdS.innerHTML = s.overlap === 0 ? `<span style="color: var(--on-surface-variant);">No overlap</span>` : `<strong>${s.sim}%</strong>`;
+        tr.appendChild(tdS);
+        tbody.appendChild(tr);
+      });
+
+      // Pick best unseen recommendation
+      const recTitle = document.getElementById('rec-m6-title');
+      const recWhy = document.getElementById('rec-m6-why');
+      const unseenIndices = [];
+      for (let i = 0; i < 5; i++) {
+        if (m6User[i] === null) unseenIndices.push(i);
+      }
+
+      if (unseenIndices.length === 0) {
+        if (recTitle) recTitle.textContent = `All 5 Movies Rated`;
+        if (recWhy) recWhy.textContent = `Click any movie in your row back to "\u2014" (unseen) so collaborative filtering has something new to recommend.`;
+        return;
+      }
+
+      let bestMovieIdx = unseenIndices[0];
+      let bestScore = -1;
+      let recommender = null;
+
+      unseenIndices.forEach(function (mIdx) {
+        scores.forEach(function (s) {
+          const r = s.viewer.ratings[mIdx];
+          if (r !== null && s.sim > 0) {
+            const weighted = (r / 5) * (s.sim / 100);
+            if (weighted > bestScore) {
+              bestScore = weighted;
+              bestMovieIdx = mIdx;
+              recommender = s;
+            }
+          }
+        });
+      });
+
+      if (recommender) {
+        if (recTitle) recTitle.textContent = m6Movies[bestMovieIdx];
+        if (recWhy) recWhy.textContent = `${recommender.viewer.name} has a ${recommender.sim}% taste match with your ratings and scored ${m6Movies[bestMovieIdx]} ${recommender.viewer.ratings[bestMovieIdx]}/5.`;
+      } else {
+        if (recTitle) recTitle.textContent = `Rate 1\u20132 Movies Above`;
+        if (recWhy) recWhy.textContent = `Need at least one overlapping rating to find people who share your taste.`;
+      }
+    }
+
+    function cycleM6Rating(movieIdx) {
+      const order = [null, 5, 3, 1];
+      const cur = m6User[movieIdx];
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      m6User[movieIdx] = next;
+      renderM6();
+    }
+
+    function resetM6() {
+      m6User = [5, 1, null, null, null];
+      renderM6();
+    }
+
+    /* ============================================================
+       MODEL 07: CNN SLIDING FILTER
+       ============================================================ */
+    let m7CatPos = 'center'; // 'left' | 'center' | 'right'
+    let m7Layer = 0; // 0=Pixels, 1=Edges, 2=Shapes, 3=Cat Box
+    let m7ScanIdx = 9; // 0..48 (7x7 positions for 3x3 window on 9x9 grid)
+
+    // Base 5x6 cat sprite (row 0..5, col 0..4)
+    const catSprite = [
+      [1, 0, 0, 0, 1], // ears
+      [1, 1, 1, 1, 1], // brow
+      [1, 2, 1, 2, 1], // eyes (2 = eye)
+      [1, 1, 3, 1, 1], // nose (3 = nose)
+      [0, 1, 1, 1, 0], // chin
+      [0, 0, 0, 0, 0]
+    ];
+
+    function getM7Grid() {
+      const grid = [];
+      for (let r = 0; r < 9; r++) {
+        grid.push([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      }
+      const offsetCol = m7CatPos === 'left' ? 0 : (m7CatPos === 'center' ? 2 : 4);
+      const offsetRow = 2;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          grid[offsetRow + r][offsetCol + c] = catSprite[r][c];
+        }
+      }
+      return grid;
+    }
+
+    function renderM7() {
+      const svgGrid = document.getElementById('svg-m7-grid');
+      const svgPatch = document.getElementById('svg-m7-patch');
+      if (!svgGrid || !svgPatch) return;
+      clearNode(svgGrid);
+      clearNode(svgPatch);
+
+      ['left', 'center', 'right'].forEach(function (pos) {
+        const b = document.getElementById(`btn-m7-pos-${pos}`);
+        if (b) b.classList.toggle('btn-active', pos === m7CatPos);
+      });
+      [0, 1, 2, 3].forEach(function (l) {
+        const b = document.getElementById(`btn-m7-layer-${l}`);
+        if (b) b.classList.toggle('btn-active', l === m7Layer);
+      });
+
+      const grid = getM7Grid();
+      const cellSize = 28;
+      const offset = 14;
+      const scanR = Math.floor(m7ScanIdx / 7);
+      const scanC = m7ScanIdx % 7;
+
+      const catStartCol = m7CatPos === 'left' ? 0 : (m7CatPos === 'center' ? 2 : 4);
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const val = grid[r][c];
+          let fill = 'var(--background)';
+          if (m7Layer === 0) {
+            if (val === 1) fill = 'var(--primary)';
+            else if (val === 2) fill = 'var(--primary-container)';
+            else if (val === 3) fill = 'var(--data-1)';
+          } else if (m7Layer === 1) {
+            // Edges: boundary pixels light up blue/red
+            const isEdge = val > 0 && (r === 2 || r === 6 || c === catStartCol || c === catStartCol + 4 || (r === 2 && (c === catStartCol || c === catStartCol + 4)));
+            fill = isEdge ? 'var(--data-2)' : (val > 0 ? 'var(--surface-container-high)' : 'var(--background)');
+          } else if (m7Layer === 2) {
+            // Shapes: ears + eyes + nose
+            if (r === 2 && (c === catStartCol || c === catStartCol + 4)) fill = 'var(--data-1)';
+            else if (val === 2 || val === 3) fill = 'var(--primary-container)';
+            else if (val > 0) fill = 'var(--data-2)';
+          } else {
+            if (val === 1) fill = 'var(--primary)';
+            else if (val === 2) fill = 'var(--primary-container)';
+            else if (val === 3) fill = 'var(--data-1)';
+          }
+
+          svgGrid.appendChild(el('rect', {
+            x: offset + c * cellSize, y: offset + r * cellSize,
+            width: cellSize - 2, height: cellSize - 2,
+            fill: fill, stroke: 'var(--outline-variant)', 'stroke-width': '1'
+          }));
+        }
+      }
+
+      // Layer 3: Detection bounding box
+      if (m7Layer === 3) {
+        svgGrid.appendChild(el('rect', {
+          x: offset + catStartCol * cellSize - 3, y: offset + 2 * cellSize - 3,
+          width: 5 * cellSize + 4, height: 5 * cellSize + 4,
+          fill: 'none', stroke: 'var(--data-1)', 'stroke-width': '4'
+        }));
+        svgGrid.appendChild(el('rect', {
+          x: offset + catStartCol * cellSize - 3, y: offset + 2 * cellSize - 23,
+          width: 96, height: 20, fill: 'var(--primary)'
+        }));
+        svgGrid.appendChild(el('text', {
+          x: offset + catStartCol * cellSize + 3, y: offset + 2 * cellSize - 9,
+          fill: 'var(--primary-container)', 'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '700'
+        }, 'CAT: 96%'));
+      }
+
+      // Sliding 3x3 window box
+      svgGrid.appendChild(el('rect', {
+        x: offset + scanC * cellSize - 2, y: offset + scanR * cellSize - 2,
+        width: 3 * cellSize + 2, height: 3 * cellSize + 2,
+        fill: 'none', stroke: 'var(--tertiary)', 'stroke-width': '3.5'
+      }));
+
+      // Render zoomed 3x3 patch
+      let activeCount = 0;
+      let eyeOrNose = 0;
+      for (let pr = 0; pr < 3; pr++) {
+        for (let pc = 0; pc < 3; pc++) {
+          const val = grid[scanR + pr][scanC + pc];
+          if (val > 0) activeCount++;
+          if (val >= 2) eyeOrNose++;
+          const pFill = val === 1 ? 'var(--primary)' : (val === 2 ? 'var(--primary-container)' : (val === 3 ? 'var(--data-1)' : 'var(--background)'));
+          svgPatch.appendChild(el('rect', {
+            x: 12 + pc * 42, y: 12 + pr * 42, width: 38, height: 38,
+            fill: pFill, stroke: 'var(--outline)', 'stroke-width': '2'
+          }));
+        }
+      }
+
+      const lbl = document.getElementById('lbl-m7-scan');
+      const stat = document.getElementById('stat-m7-patch');
+      if (lbl) lbl.textContent = `Patch (${scanC}, ${scanR})`;
+      if (stat) {
+        if (eyeOrNose > 0) stat.textContent = `Face Feature Match (Strong)`;
+        else if (activeCount >= 3) stat.textContent = `Contour / Ear Edge (${activeCount}/9)`;
+        else if (activeCount > 0) stat.textContent = `Partial Edge (${activeCount}/9)`;
+        else stat.textContent = `Empty Background (0/9)`;
+      }
+    }
+
+    function setM7CatPos(pos) { m7CatPos = pos; renderM7(); }
+    function setM7Layer(l) { m7Layer = l; renderM7(); }
+    function setM7Scan(v) { m7ScanIdx = parseInt(v, 10); renderM7(); }
+
+    /* ============================================================
+       MODEL 08: TRANSFORMER SELF-ATTENTION
+       ============================================================ */
+    const m8Data = [
+      {
+        words: [`The`, `fisherman`, `sat`, `on`, `the`, `muddy`, `bank`, `near`, `the`, `river`],
+        defaultIdx: 6,
+        attention: {
+          6: { targets: [[9, 0.46], [5, 0.24], [1, 0.15], [7, 0.08]], meaning: `river (46%), muddy (24%), fisherman (15%) \u2192 Earthy riverbank, not money` },
+          9: { targets: [[6, 0.42], [1, 0.25], [5, 0.18]], meaning: `bank (42%), fisherman (25%), muddy (18%) \u2192 Flowing water beside land` },
+          1: { targets: [[2, 0.34], [6, 0.28], [9, 0.24]], meaning: `sat (34%), bank (28%), river (24%) \u2192 Person fishing by the water` }
+        }
+      },
+      {
+        words: [`The`, `teller`, `at`, `the`, `downtown`, `bank`, `approved`, `the`, `small`, `loan`],
+        defaultIdx: 5,
+        attention: {
+          5: { targets: [[9, 0.44], [1, 0.31], [6, 0.16], [4, 0.06]], meaning: `loan (44%), teller (31%), approved (16%) \u2192 Financial institution, not a river` },
+          9: { targets: [[6, 0.38], [5, 0.32], [8, 0.18]], meaning: `approved (38%), bank (32%), small (18%) \u2192 Borrowed money` },
+          1: { targets: [[5, 0.45], [6, 0.30], [9, 0.15]], meaning: `bank (45%), approved (30%), loan (15%) \u2192 Financial clerk` }
+        }
+      }
+    ];
+    let m8SentenceIdx = 0;
+    let m8SelectedIdx = 6;
+
+    function computeAttention(sentenceObj, idx) {
+      if (sentenceObj.attention[idx]) return sentenceObj.attention[idx];
+      const targets = [];
+      const n = sentenceObj.words.length;
+      const left = idx > 0 ? idx - 1 : idx + 1;
+      const right = idx < n - 1 ? idx + 1 : idx - 1;
+      const bankIdx = sentenceObj.words.indexOf('bank');
+      if (left !== idx) targets.push([left, 0.36]);
+      if (right !== idx && right !== left) targets.push([right, 0.30]);
+      if (bankIdx !== idx && bankIdx !== left && bankIdx !== right) targets.push([bankIdx, 0.22]);
+      const topW = targets.map(function (t) { return `${sentenceObj.words[t[0]]} (${Math.round(t[1] * 100)}%)`; }).join(', ');
+      return { targets: targets, meaning: `Attends to ${topW}` };
+    }
+
+    function renderM8() {
+      const sObj = m8Data[m8SentenceIdx];
+      const tokensDiv = document.getElementById('tokens-m8');
+      const svg = document.getElementById('svg-m8');
+      if (!tokensDiv || !svg) return;
+
+      const b0 = document.getElementById('btn-m8-s0');
+      const b1 = document.getElementById('btn-m8-s1');
+      if (b0) b0.classList.toggle('btn-active', m8SentenceIdx === 0);
+      if (b1) b1.classList.toggle('btn-active', m8SentenceIdx === 1);
+
+      const att = computeAttention(sObj, m8SelectedIdx);
+      const weightMap = {};
+      att.targets.forEach(function (t) { weightMap[t[0]] = t[1]; });
+
+      tokensDiv.innerHTML = '';
+      sObj.words.forEach(function (w, idx) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'token-btn';
+        if (idx === m8SelectedIdx) cls += ' is-selected';
+        else if (weightMap[idx] && weightMap[idx] >= 0.20) cls += ' is-strong';
+        btn.className = cls;
+        btn.textContent = w;
+        btn.setAttribute('onclick', `selectM8Word(${idx})`);
+        tokensDiv.appendChild(btn);
+      });
+
+      clearNode(svg);
+      const W = 560, H = 150;
+      const n = sObj.words.length;
+      function wx(i) { return 34 + (i / (n - 1)) * (W - 68); }
+
+      // Baseline
+      svg.appendChild(el('line', { x1: 20, y1: 126, x2: W - 20, y2: 126, stroke: 'var(--outline)', 'stroke-width': '2' }));
+
+      att.targets.forEach(function (t) {
+        const targetIdx = t[0];
+        const weight = t[1];
+        const x1 = wx(m8SelectedIdx);
+        const x2 = wx(targetIdx);
+        const mid = (x1 + x2) / 2;
+        const arcH = Math.min(104, 24 + Math.abs(x2 - x1) * 0.28);
+        svg.appendChild(el('path', {
+          d: `M ${x1} 126 Q ${mid} ${126 - arcH} ${x2} 126`,
+          fill: 'none',
+          stroke: weight >= 0.25 ? 'var(--data-2)' : 'var(--data-1)',
+          'stroke-width': `${1.5 + weight * 11}`
+        }));
+        svg.appendChild(el('circle', {
+          cx: x2, cy: 126, r: 4.5, fill: 'var(--data-2)', stroke: 'var(--outline)', 'stroke-width': '1.5'
+        }));
+      });
+
+      // Selected marker + word labels along axis
+      svg.appendChild(el('rect', {
+        x: wx(m8SelectedIdx) - 6, y: 120, width: 12, height: 12,
+        fill: 'var(--primary-container)', stroke: 'var(--outline)', 'stroke-width': '2'
+      }));
+      sObj.words.forEach(function (w, i) {
+        svg.appendChild(el('text', {
+          x: wx(i), y: 143, 'text-anchor': 'middle',
+          fill: i === m8SelectedIdx ? 'var(--on-surface)' : 'var(--on-surface-variant)',
+          'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': i === m8SelectedIdx ? '700' : '500'
+        }, w.length > 6 ? w.slice(0, 6) + '.' : w));
+      });
+
+      const sWord = document.getElementById('stat-m8-word');
+      const sMean = document.getElementById('stat-m8-meaning');
+      if (sWord) sWord.textContent = `"${sObj.words[m8SelectedIdx]}"`;
+      if (sMean) sMean.textContent = att.meaning;
+    }
+
+    function setM8Sentence(idx) {
+      m8SentenceIdx = idx;
+      m8SelectedIdx = m8Data[idx].defaultIdx;
+      renderM8();
+    }
+
+    function selectM8Word(idx) {
+      m8SelectedIdx = idx;
+      renderM8();
+    }
+
+    /* ============================================================
+       MODEL 09: DIFFUSION MODEL
+       ============================================================ */
+    let m9Prompt = 'house';
+    let m9Step = 0;
+    let m9Timer = null;
+
+    // 12x12 color maps: 0=paper, 1=black, 2=red, 3=blue, 4=yellow
+    const m9Targets = {
+      house: [
+        [0,0,0,0,0,2,2,0,0,0,0,0],
+        [0,0,0,0,2,2,2,2,0,0,0,0],
+        [0,0,0,2,2,2,2,2,2,0,0,0],
+        [0,0,2,2,2,2,2,2,2,2,0,0],
+        [0,2,2,2,2,2,2,2,2,2,2,0],
+        [0,0,1,1,1,1,1,1,1,1,0,0],
+        [0,0,1,4,4,1,1,3,3,1,0,0],
+        [0,0,1,4,4,1,1,3,3,1,0,0],
+        [0,0,1,1,1,1,1,1,1,1,0,0],
+        [0,0,1,1,1,2,2,1,1,1,0,0],
+        [0,0,1,1,1,2,2,1,1,1,0,0],
+        [1,1,1,1,1,1,1,1,1,1,1,1]
+      ],
+      cat: [
+        [0,0,1,0,0,0,0,0,0,1,0,0],
+        [0,0,1,1,0,0,0,0,1,1,0,0],
+        [0,0,1,4,1,1,1,1,4,1,0,0],
+        [0,0,1,4,4,4,4,4,4,1,0,0],
+        [0,0,1,4,3,4,4,3,4,1,0,0],
+        [0,0,1,4,4,2,2,4,4,1,0,0],
+        [0,0,1,4,4,4,4,4,4,1,0,0],
+        [0,0,0,1,1,4,4,1,1,0,0,0],
+        [0,0,0,1,4,4,4,4,1,0,0,0],
+        [0,0,0,1,4,4,4,4,1,0,0,0],
+        [0,0,0,1,1,1,1,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0]
+      ],
+      sun: [
+        [0,0,0,0,0,0,0,4,4,4,0,0],
+        [0,0,0,0,0,0,4,4,2,4,4,0],
+        [0,0,0,0,0,0,4,4,4,4,4,0],
+        [0,0,0,0,0,0,0,4,4,4,0,0],
+        [0,0,0,3,3,0,0,0,0,0,0,0],
+        [0,0,3,3,3,3,0,0,0,0,0,0],
+        [0,3,3,3,3,3,3,0,3,3,0,0],
+        [3,3,3,3,3,3,3,3,3,3,3,0],
+        [3,3,3,1,3,3,3,3,3,3,3,3],
+        [1,1,1,1,1,1,1,1,1,1,1,1],
+        [3,3,3,3,3,3,3,3,3,3,3,3],
+        [3,3,3,3,3,3,3,3,3,3,3,3]
+      ]
+    };
+    const m9Palette = ['var(--background)', 'var(--primary)', 'var(--data-1)', 'var(--data-2)', 'var(--primary-container)'];
+
+    // Deterministic noise seed grid per cell
+    const m9NoiseOrder = [];
+    const m9NoiseColor = [];
+    for (let r = 0; r < 12; r++) {
+      const rowO = [], rowC = [];
+      for (let c = 0; c < 12; c++) {
+        rowO.push(((r * 37 + c * 53 + r * c * 11) % 100) / 100);
+        rowC.push((r * 7 + c * 13 + 3) % 5);
+      }
+      m9NoiseOrder.push(rowO);
+      m9NoiseColor.push(rowC);
+    }
+
+    function renderM9() {
+      const svg = document.getElementById('svg-m9');
+      if (!svg) return;
+      clearNode(svg);
+
+      const target = m9Targets[m9Prompt] || m9Targets.house;
+      const cleanRatio = m9Step / 10;
+
+      for (let r = 0; r < 12; r++) {
+        for (let c = 0; c < 12; c++) {
+          const threshold = m9NoiseOrder[r][c];
+          const isClean = cleanRatio >= 1 || cleanRatio > threshold;
+          const colorIdx = isClean ? target[r][c] : ((m9NoiseColor[r][c] + m9Step) % 5);
+          svg.appendChild(el('rect', {
+            x: c * 20, y: r * 20, width: 19, height: 19,
+            fill: m9Palette[colorIdx]
+          }));
+        }
+      }
+
+      const noisePct = Math.round((1 - cleanRatio) * 100);
+      const lbl = document.getElementById('lbl-m9-step');
+      const sStep = document.getElementById('stat-m9-step');
+      const sNoise = document.getElementById('stat-m9-noise');
+      const sClar = document.getElementById('stat-m9-clarity');
+      const sl = document.getElementById('slider-m9-step');
+
+      if (sl) sl.value = `${m9Step}`;
+      if (lbl) lbl.textContent = `Step ${m9Step} (${noisePct}% Noise)`;
+      if (sStep) sStep.textContent = `${m9Step} / 10`;
+      if (sNoise) {
+        sNoise.textContent = `${noisePct}%`;
+        sNoise.className = noisePct === 0 ? 'stat-val is-positive' : 'stat-val is-error';
+      }
+      if (sClar) {
+        sClar.textContent = m9Step === 0 ? `Pure Static` : (m9Step < 5 ? `Rough Noise` : (m9Step < 10 ? `Form Emerging` : `Clean Image`));
+      }
+    }
+
+    function setM9Step(val) {
+      if (m9Timer && val === 0) { clearInterval(m9Timer); m9Timer = null; }
+      m9Step = parseInt(val, 10);
+      renderM9();
+    }
+
+    function setM9Prompt(val) {
+      m9Prompt = val;
+      renderM9();
+    }
+
+    function animateM9() {
+      if (m9Timer) clearInterval(m9Timer);
+      if (m9Step >= 10) m9Step = 0;
+      renderM9();
+      m9Timer = setInterval(function () {
+        if (m9Step >= 10) {
+          clearInterval(m9Timer);
+          m9Timer = null;
+          return;
+        }
+        m9Step++;
+        renderM9();
+      }, 240);
+    }
+
+    /* ============================================================
+       TASK MATCHER
+       ============================================================ */
+    const matcherRecords = [
+      {
+        name: `Linear Regression`,
+        badge: `Simplest Fit`,
+        input: `Input: Continuous / Table`,
+        why: `Draws the straight line closest to your data points and reads new numeric predictions directly off that line.`,
+        rule: `Start here whenever you only need a straight numeric trend.`,
+        href: `#model-1`,
+        jump: `Inspect Lab 01`
+      },
+      {
+        name: `Logistic Regression`,
+        badge: `Binary Yes / No`,
+        input: `Input: Tabular Features`,
+        why: `Bends a straight line into an S-curve pinned between 0 and 1 so probabilities never shoot past yes or no.`,
+        rule: `Simplest reliable baseline for yes/no classification.`,
+        href: `#model-2`,
+        jump: `Inspect Lab 02`
+      },
+      {
+        name: `Gradient Boosting`,
+        badge: `Tabular Powerhouse`,
+        input: `Input: Multi-Column Table`,
+        why: `Stacks small yes/no trees where each new tree fixes the previous one's mistakes—capturing feature combinations like young AND in debt.`,
+        rule: `Step up here when one S-curve misses column combinations.`,
+        href: `#model-3`,
+        jump: `Inspect Lab 03`
+      },
+      {
+        name: `K-Means Clustering`,
+        badge: `Unsupervised`,
+        input: `Input: Unlabeled Table`,
+        why: `Drops K centers, assigns each point to the nearest center, and shifts centers to the middle of each group until they settle.`,
+        rule: `Best starting point when you have zero labels to train on.`,
+        href: `#model-4`,
+        jump: `Inspect Lab 04`
+      },
+      {
+        name: `Isolation Forest`,
+        badge: `Anomaly Detection`,
+        input: `Input: Unlabeled / Skewed`,
+        why: `Slices the space with random cuts—normal crowded payments take many cuts to separate, while strange outliers stand alone in just a few.`,
+        rule: `Built specifically for rare fraud and outliers.`,
+        href: `#model-5`,
+        jump: `Inspect Lab 05`
+      },
+      {
+        name: `Collaborative Filtering`,
+        badge: `Sparse Matrix`,
+        input: `Input: Mostly-Blank Ratings`,
+        why: `Finds people whose past ratings match yours and recommends items they loved that you haven't seen yet.`,
+        rule: `Use when standard table models fail on mostly blank matrices.`,
+        href: `#model-6`,
+        jump: `Inspect Lab 06`
+      },
+      {
+        name: `Convolutional Neural Network (CNN)`,
+        badge: `Computer Vision`,
+        input: `Input: Pixel Grid / Photo`,
+        why: `Slides small filters over pixels to detect edges, then shapes, then full objects—fast enough for real-time cameras.`,
+        rule: `Default choice when your input is spatial pixels, not a table.`,
+        href: `#model-7`,
+        jump: `Inspect Lab 07`
+      },
+      {
+        name: `Transformer`,
+        badge: `Sequence & Context`,
+        input: `Input: Text Tokens`,
+        why: `Lets every word look at every other word to resolve distant context—knowing "bank" next to "river" isn't about money.`,
+        rule: `The architecture behind ChatGPT for deep language understanding.`,
+        href: `#model-8`,
+        jump: `Inspect Lab 08`
+      },
+      {
+        name: `Diffusion Model`,
+        badge: `Generative Media`,
+        input: `Input: Prompt + Noise`,
+        why: `Starts from pure static noise and removes a little noise at a time, guided by your prompt, until an image appears.`,
+        rule: `Use when generating brand-new images rather than reading them.`,
+        href: `#model-9`,
+        jump: `Inspect Lab 09`
+      }
+    ];
+
+    function updateMatcher(idxStr) {
+      const rec = matcherRecords[parseInt(idxStr, 10)] || matcherRecords[0];
+      const badge = document.getElementById('match-badge');
+      const input = document.getElementById('match-input-type');
+      const name = document.getElementById('match-model-name');
+      const why = document.getElementById('match-why');
+      const rule = document.getElementById('match-rule');
+      const jump = document.getElementById('match-jump');
+
+      if (badge) badge.textContent = rec.badge;
+      if (input) input.textContent = rec.input;
+      if (name) name.textContent = rec.name;
+      if (why) why.textContent = rec.why;
+      if (rule) rule.textContent = rec.rule;
+      if (jump) {
+        jump.setAttribute('href', rec.href);
+        jump.textContent = rec.jump;
+      }
+    }
+
+    /* ============================================================
+       SCROLL REVEAL & INITIALIZATION
+       ============================================================ */
+    function initReveals() {
+      const items = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        items.forEach(function (item) { item.classList.add('is-visible'); });
+        return;
+      }
+      const obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      items.forEach(function (item) { obs.observe(item); });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      renderM1();
+      renderM2();
+      renderM3();
+      initM4Centers(m4K);
+      renderM4();
+      resetM5();
+      renderM6();
+      renderM7();
+      renderM8();
+      renderM9();
+      updateMatcher('0');
+      initReveals();
+    });
+  </script>
+</body>
+</html>
